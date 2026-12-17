@@ -80,5 +80,5 @@ Claude prepares the gate report and recommends a result. **The owner decides.** 
 2. Its tests fail without the change and pass with it.
 3. CI passes.
 4. No threshold, test or architecture rule was weakened to make it pass.
-5. Claude's verdict is `approve`, and the owner has approved if a protected file changed.
+5. Claude's review of the latest commit says "Approved", and the owner has approved if a protected file changed.
 6. Documentation changed with the behaviour.

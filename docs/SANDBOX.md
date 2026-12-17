@@ -119,9 +119,9 @@ Values in the example are illustrative.
 How the holdout works:
 
 1. `evaluation/holdout.py` turns a seed into scenarios by sampling loads, weather, plant variation and faults from published ranges.
-2. The seed is the GitHub secret `HOLDOUT_SEED`. Only the gate workflow on `main` receives it.
+2. At a gate, Claude runs the holdout on `main` with a new random seed in the environment variable `HOLDOUT_SEED`. Builders never see the seed.
 3. The report shows totals by scenario group. It never shows the seed or individual cases.
-4. The owner changes the seed after each gate, so a failed gate cannot be tuned against.
+4. Every gate uses a new seed, so a failed gate cannot be tuned against.
 
 Limit: a seed hides the cases, not the ranges. Because builders write the generator, the reviewer checks any change to it against this section.
 

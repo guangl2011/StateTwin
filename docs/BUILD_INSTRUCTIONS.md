@@ -63,8 +63,8 @@ flowchart LR
 3. Build the smallest change that passes.
 4. Run the three commands in section 2.
 5. Open a pull request with the template filled in.
-6. Wait for `ci` and `claude-review`. Fix every must-fix item on the same branch and reply saying how. Claude reviews again after each push.
-7. Merge only when both checks are green, protected files have owner approval, and the owner's merge setting allows it.
+6. Wait for `ci` and for Claude's review, which the owner runs and which appears as a comment on the pull request. Fix every must-fix item on the same branch and reply saying how.
+7. Merge only when `ci` is green, Claude's latest review says "Approved" for the latest commit, protected files have owner approval, and the owner's merge setting allows it.
 8. In the same pull request, set the status in `docs/BACKLOG.md` when an initiative starts or finishes.
 
 If a task is too large for one clear pull request (about 600 changed lines without generated files), split it and keep the ID: I04-7a, I04-7b.
@@ -76,7 +76,6 @@ Stop the affected work, ask the owner, and continue with anything that does not 
 | Stop | When | What the owner provides |
 |---|---|---|
 | Plan | Before I01 | Approval of your plan |
-| First pull request | After it opens | Sets `OBVIOUS_BOT_LOGIN`. Claude's check fails until then; re-run it afterwards |
 | **G0** | I01 done | Acceptance of the contracts |
 | D-01 | Before I05-2 | Gas turbine or reciprocating engine |
 | **G1** | I05 done | Gate decision after the holdout run. I07 waits for it |
@@ -123,7 +122,7 @@ At the end of each initiative, post in the Obvious project:
 - assumptions made and known weaknesses
 - what is waiting for the owner
 
-Claude writes its own review every Monday and at each gate. Work the owner approves from it is added to the matching initiative and takes priority over new features.
+Claude reviews progress when the owner asks, and at each gate. Work the owner approves from it is added to the matching initiative and takes priority over new features.
 
 ## 9. The build is complete when
 

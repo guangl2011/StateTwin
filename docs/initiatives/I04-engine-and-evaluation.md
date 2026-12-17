@@ -18,7 +18,7 @@
 | I04-10 | Three-case product value comparison | I04-7, I04-9 | REQ-EVL-06 |
 | I04-11 | `evaluation/holdout.py` (interface below) | I04-9 | REQ-ENG-02 can be scored; output contains no seed or single case |
 
-**Holdout interface**, used by the gate workflow:
+**Holdout interface**, used for the gate review:
 
 ```bash
 python -m statetwin.evaluation.holdout --packs bess --runs 100 --out .factory/holdout.json

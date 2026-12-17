@@ -13,6 +13,6 @@
 
 Statuses: Ready, In progress, Done, Blocked. Obvious works only on "Ready" items whose dependencies are done.
 
-Approved items from weekly update requests are added to the matching initiative file.
+Approved items from update requests are added to the matching initiative file.
 
 Requirements not assigned to a task: REQ-ARC-01 and 02 are already tested in this starter; REQ-CON-07 is an approval rule enforced by `CODEOWNERS`; REQ-SBX-11 (FMU export) waits for the test bench project.
