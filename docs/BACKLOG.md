@@ -7,12 +7,12 @@
 | [I03 Battery pack](initiatives/I03-battery-pack.md) | **Ready** | I01, I02 | 2027-02-14 | |
 | [I04 Engine, margin, evaluation](initiatives/I04-engine-and-evaluation.md) | **Ready** | I01, I02, I03 | 2027-02-28 | |
 | [I05 ThermoPulse Dynamic](initiatives/I05-thermopulse-dynamic.md) | **Blocked** | I04 | 2027-03-31 | Decision D-01 |
-| I06 Service and park platform | Not specified | G1 | 2027-06-30 | Decision D-03 |
-| I07 PowerHubX packs | Not specified | G2 | 2027-10-31 | |
-| I08 UptimeTwin | Not specified | G3 | From 2027-11 | |
+| [I06 Service and park platform](initiatives/I06-service-and-park-platform.md) | **Ready** (I06-6, I06-7 blocked) | I04 | 2027-06-30 | D-03 for real data |
+| [I07 PowerHubX](initiatives/I07-powerhubx.md) | **Ready** after G1 | G1, I06 | 2027-10-31 | D-05 power module targets |
+| [I08 UptimeTwin](initiatives/I08-uptimetwin.md) | **Ready** after I07 | I07 | From 2027-11 | D-05 motor and chiller targets |
 
-Statuses: Ready, In progress, Done, Blocked, Not specified. Obvious works only on "Ready" items whose dependencies are done.
+Statuses: Ready, In progress, Done, Blocked. Obvious works only on "Ready" items whose dependencies are done.
 
 Approved items from weekly update requests are added to the matching initiative file.
 
-Requirements not assigned to I01–I05: REQ-ARC-01 and 02 are already tested in this starter; REQ-CON-07 is an approval rule enforced by `CODEOWNERS`; REQ-SRC-02, REQ-SRC-03, REQ-SVC-01 and REQ-SVC-02 belong to I06; REQ-SBX-11 comes after gate G1.
+Requirements not assigned to a task: REQ-ARC-01 and 02 are already tested in this starter; REQ-CON-07 is an approval rule enforced by `CODEOWNERS`; REQ-SBX-11 (FMU export) waits for the test bench project.

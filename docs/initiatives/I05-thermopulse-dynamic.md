@@ -8,7 +8,7 @@
 |---|---|---|---|
 | I05-1 | Electrical bus connecting generator, battery and load | I04 | REQ-SBX-08 with two sources |
 | I05-2 | Simulated generator of the chosen type | D-01 | REQ-SBX-10: matches cited steady-state and load-step data |
-| I05-3 | Generator pack: published states, limits, parameters | D-01 | REQ-PCK-01 to 06 |
+| I05-3 | Generator pack: published states, limits, parameters | D-01 | REQ-PCK-01 to 06, REQ-GEN-01 to 03 |
 | I05-4 | `thermopulse-dynamic` reference system and scenarios | I05-1, I05-2 | Runs from load to margin for both devices |
 | I05-5 | ThermoPulse adapter with fallback | I04 | REQ-ADP-01, 02 |
 | I05-6 | Reuse check | I05-4 | REQ-BES-04: battery pack files are unchanged |

@@ -1,6 +1,6 @@
 # Autobuild guide for StateTwin
 
-Follow `AGENTS.md`. The product is defined in `docs/PRODUCT_DESIGN_SPEC.md` and the work in `docs/BACKLOG.md` and `docs/initiatives/`.
+Follow `AGENTS.md` and `docs/BUILD_INSTRUCTIONS.md`. The product is defined in `docs/PRODUCT_DESIGN_SPEC.md` and the work in `docs/BACKLOG.md` and `docs/initiatives/`.
 
 - Work only on initiatives marked **Ready** whose dependencies are done.
 - One task in the initiative table is one executable and one pull request. Keep the task IDs and dependencies.

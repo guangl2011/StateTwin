@@ -37,6 +37,11 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
+      - name: Make sure the labels exist
+        run: |
+          gh label create update-request --color 1D76DB --description "Claude's progress review" --force
+          gh label create decision-needed --color D93F0B --description "The owner must decide" --force
+          gh label create approved-for-build --color 0E8A16 --description "The owner approved this for Obvious" --force
       - name: Collect facts
         run: |
           mkdir -p .factory

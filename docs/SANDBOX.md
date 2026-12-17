@@ -52,7 +52,7 @@ flowchart LR
 | REQ-SBX-08 | Power balance across a connected system closes within 0.5% at every step. |
 | REQ-SBX-09 | One simulated hour of the battery reference system runs in under 60 s on the CI machine. |
 | REQ-SBX-10 | A plant is checked against published or analytical results before it is used to score an estimator. |
-| REQ-SBX-11 | Plants can be exported as FMUs for later hardware-in-the-loop use. (Delivered after G1.) |
+| REQ-SBX-11 | Plants can be exported as FMUs for later hardware-in-the-loop use. (Waits for the test bench project.) |
 
 ## 4. Plants
 
@@ -63,6 +63,8 @@ flowchart LR
 | Reciprocating engine | Mean-value engine model | Reduced-order dynamic model | Manufacturer load-step data |
 | Transformer | Multi-node thermal network | IEEE / IEC hot-spot model | Standard worked examples |
 | Power module | High-order electro-thermal network | Low-order thermal network | Device datasheet curves |
+| Motor | Multi-node thermal network | Two thermal nodes | Published motor thermal test data or worked example |
+| Chiller | Vapour-compression cycle model with fouling | Energy balance and reference curve | Published chiller performance points |
 
 T-MATS needs MATLAB/Simulink, which the CI machine does not have. Its results are therefore used as reference data, and the plant itself is written in Python.
 

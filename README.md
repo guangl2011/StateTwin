@@ -10,6 +10,7 @@ Estimates what sensors cannot see inside energy equipment: hidden temperatures, 
 | [Sandbox design](docs/SANDBOX.md) | The simulated test environment |
 | [Test plan](docs/TEST_PLAN.md) | Test stages, targets and gates |
 | [Team design](docs/TEAM_DESIGN.md) | How agents and people work together, and the setup checklist |
+| [Build instructions](docs/BUILD_INSTRUCTIONS.md) | How Obvious runs the full build |
 | [Backlog](docs/BACKLOG.md) | What is ready to build |
 | [AGENTS.md](AGENTS.md) | Rules for every agent |
 

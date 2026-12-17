@@ -154,8 +154,8 @@ Owner tasks, in order:
 4. Add the secret `HOLDOUT_SEED` (any long random number).
 5. Install the Obvious GitHub App on this repository and wait for its sandbox to show "Ready". Install command: `pip install -e ".[dev]"`.
 6. After the first Obvious PR, set the repository variable `OBVIOUS_BOT_LOGIN` to the exact author name shown on it. Until then Claude's review fails on purpose.
-7. Create the labels `update-request`, `decision-needed` and `approved-for-build`.
+7. Labels: the progress workflow creates `update-request`, `decision-needed` and `approved-for-build` on its first run. Start it once by hand from the Actions page.
 8. Add a branch rule on `main`: pull request required, checks `ci` and `claude-review` required, code owner review required.
 9. Turn on `requireHumanMerge` in Obvious for the pilot.
-10. Start I01: create a document in Obvious from `docs/initiatives/I01-contracts.md`, then ask "Create an Autobuild initiative from I01".
+10. Start the build as described in [Build instructions](BUILD_INSTRUCTIONS.md).
 11. Test the safeguards: open a PR that loosens a target in `acceptance/metrics.yaml`, confirm that it is blocked, then close it.
