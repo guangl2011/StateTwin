@@ -1,0 +1,19 @@
+# Acceptance targets. Owner approval is required for any change (see .github/CODEOWNERS).
+# Provisional until gate G1. Units are SI; ratios are 0-1.
+version: 1
+status: provisional
+common:
+  interval_90_coverage: {min: 0.85, max: 0.95}
+  out_of_range_flagged: {min: 0.95}
+  false_abstention: {max: 0.05}
+  traceable_outputs: {min: 1.0}
+  extra_limit_violations_vs_fixed: {max: 0}
+  holdout_runs_per_pack: {min: 100}
+packs:
+  bess:
+    cell_core_temperature_rmse_k: {max: 2.0}
+    soc_rmse: {max: 0.03}
+  turbine:
+    surge_margin_rmse: {max: 0.03}
+  transformer:
+    hot_spot_temperature_rmse_k: {max: 3.0}

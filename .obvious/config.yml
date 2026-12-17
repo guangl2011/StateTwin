@@ -1,0 +1,26 @@
+branches:
+  defaultBase: main
+pr:
+  merge:
+    method: squash
+reviews:
+  automated:
+    enabled: true
+  routing:
+    rules:
+      - name: core-estimation
+        match:
+          - "src/statetwin/contracts/**"
+          - "src/statetwin/engine/**"
+          - "src/statetwin/margin/**"
+          - "src/statetwin/service/**"
+          - "src/statetwin/sources/**"
+        mode: specialized
+        reviewers:
+          - type: general
+          - type: security
+      - name: everything-else
+        match: ["**"]
+        mode: single
+qa:
+  guidePaths: docs/TEST_PLAN.md

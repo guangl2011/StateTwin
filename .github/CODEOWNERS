@@ -1,0 +1,19 @@
+# Protected files: the owner must approve changes.
+/.github/                        @guangl2011
+/.obvious/                       @guangl2011
+/.claude/                        @guangl2011
+/.mcp.json                       @guangl2011
+/AGENTS.md                       @guangl2011
+/CLAUDE.md                       @guangl2011
+/docs/PRODUCT_DESIGN_SPEC.md     @guangl2011
+/docs/SANDBOX.md                 @guangl2011
+/docs/TEST_PLAN.md               @guangl2011
+/docs/TEAM_DESIGN.md             @guangl2011
+/docs/REVIEW_GUIDE.md            @guangl2011
+/docs/decisions/                 @guangl2011
+/acceptance/                     @guangl2011
+/scripts/factory/                @guangl2011
+/tests/architecture/             @guangl2011
+/tests/factory/                  @guangl2011
+/src/statetwin/contracts/        @guangl2011
+/pyproject.toml                  @guangl2011
