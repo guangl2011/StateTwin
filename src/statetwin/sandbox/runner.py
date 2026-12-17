@@ -34,6 +34,14 @@ I02-5's load profiles (checkpoint drops, pulses, daily inference curves)
 implement this; a plain function or lambda works too.
 """
 
+RunSink = Callable[[float, dict[str, float], dict[str, float]], None]
+"""An observer of each sample: (t_s, truth state, plant outputs).
+
+The recorder (I02-2, REQ-SBX-02) is one sink. A sink only watches the
+run: it must not mutate what it is handed or draw randomness, or the
+run's determinism guarantee (REQ-SBX-01) is void.
+"""
+
 
 def _zero_inputs(t_s: float) -> Mapping[str, float]:
     return {}
@@ -114,10 +122,15 @@ class FixedStepRunner:
         plant: Plant,
         config: RunConfig,
         inputs: InputProfile = _zero_inputs,
+        sink: RunSink | None = None,
     ) -> None:
         self.plant = plant
         self.config = config
         self.inputs = inputs
+        # Observational only: when None (the default) the run behaves
+        # exactly as before the sink existed (REQ-SBX-01 tests keep
+        # passing unchanged).
+        self.sink = sink
         # The run's single controlled randomness entry point (REQ-SBX-01):
         # reset, and from I02-3/I02-4 the sensor and fault models, all draw
         # from this one generator.
@@ -130,6 +143,7 @@ class FixedStepRunner:
         result.times.append(self.config.t0_s)
         result.states.append(dict(initial))
         result.outputs.append(dict(self.plant.outputs()))
+        self._notify_sink(result)
 
         for i in range(self.config.n_steps):
             t = self.config.t0_s + i * self.config.step_s
@@ -143,4 +157,12 @@ class FixedStepRunner:
             result.times.append(self.config.t0_s + (i + 1) * self.config.step_s)
             result.states.append(dict(self.plant.state()))
             result.outputs.append(dict(self.plant.outputs()))
+            self._notify_sink(result)
         return result
+
+    def _notify_sink(self, result: RunResult) -> None:
+        """Hand the newest sample to the sink, after it is in the result."""
+        if self.sink is None:
+            return
+        i = len(result.times) - 1
+        self.sink(result.times[i], result.states[i], result.outputs[i])
