@@ -18,6 +18,7 @@ Determinism rests on two habits this module keeps everywhere:
 
 from __future__ import annotations
 
+import inspect
 import json
 import math
 from collections.abc import Callable, Mapping
@@ -26,6 +27,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from statetwin.sandbox.plants.base import Plant
+from statetwin.sandbox.variation import PlantVariation
 
 InputProfile = Callable[[float], Mapping[str, float]]
 """Seconds since simulation start -> the inputs the plant is fed.
@@ -45,6 +47,32 @@ run's determinism guarantee (REQ-SBX-01) is void.
 
 def _zero_inputs(t_s: float) -> Mapping[str, float]:
     return {}
+
+
+def _varied_plant(
+    plant: Plant,
+    variation: PlantVariation,
+    rng: np.random.Generator,
+    base_kwargs: Mapping[str, object],
+) -> tuple[Plant, dict[str, float]]:
+    """Draw the varied parameters and rebuild the plant on them (REQ-SBX-03).
+
+    The plant is rebuilt from `base_kwargs` (the caller's fixed settings)
+    with the drawn values overriding the varied ones, so variation changes
+    nothing the caller did not ask to vary. Varied names must be
+    constructor keywords of the plant, so a typo in a scenario is an error
+    at run start, not a silently unvaried plant.
+    """
+    drawn = variation.draw(rng)
+    known = set(inspect.signature(type(plant).__init__).parameters) - {"self"}
+    unknown = sorted(set(drawn) - known)
+    if unknown:
+        name = getattr(plant, "name", type(plant).__name__)
+        raise ValueError(
+            f"plant '{name}' has no parameter(s) {unknown} to vary; "
+            f"known parameters: {sorted(known)}"
+        )
+    return type(plant)(**{**base_kwargs, **drawn}), drawn
 
 
 @dataclass(frozen=True)
@@ -92,6 +120,10 @@ class RunResult:
     times: list[float] = field(default_factory=list)
     states: list[dict[str, float]] = field(default_factory=list)
     outputs: list[dict[str, float]] = field(default_factory=list)
+    # The plant parameters this run drew from their distributions
+    # (REQ-SBX-03). Empty when the run stated no variation. I02-2's
+    # recorder writes this to the truth file alongside `states`.
+    drawn_parameters: dict[str, float] = field(default_factory=dict)
 
     def to_json(self) -> str:
         """Canonical JSON of the run: same run, same string, byte for byte.
@@ -108,6 +140,7 @@ class RunResult:
                 "times": self.times,
                 "states": self.states,
                 "outputs": self.outputs,
+                "drawn_parameters": self.drawn_parameters,
             },
             sort_keys=True,
             separators=(",", ":"),
@@ -123,6 +156,8 @@ class FixedStepRunner:
         config: RunConfig,
         inputs: InputProfile = _zero_inputs,
         sink: RunSink | None = None,
+        variation: PlantVariation | None = None,
+        plant_kwargs: Mapping[str, object] | None = None,
     ) -> None:
         self.plant = plant
         self.config = config
@@ -131,6 +166,11 @@ class FixedStepRunner:
         # exactly as before the sink existed (REQ-SBX-01 tests keep
         # passing unchanged).
         self.sink = sink
+        self.variation = variation
+        # Fixed constructor settings the plant is rebuilt with when
+        # variation redraws the varied ones (I02-6 passes YAML settings
+        # through here).
+        self.plant_kwargs = dict(plant_kwargs) if plant_kwargs else {}
         # The run's single controlled randomness entry point (REQ-SBX-01):
         # reset, and from I02-3/I02-4 the sensor and fault models, all draw
         # from this one generator.
@@ -139,10 +179,18 @@ class FixedStepRunner:
     def run(self) -> RunResult:
         """Reset the plant and step it to the end of the horizon."""
         result = RunResult(config=self.config)
-        initial = self.plant.reset(self.rng)
+        # Plant variation draws first, from the run's single generator
+        # (REQ-SBX-01): same seed, same plant; the drawn values are truth
+        # (REQ-SBX-03).
+        plant = self.plant
+        if self.variation is not None:
+            plant, result.drawn_parameters = _varied_plant(
+                self.plant, self.variation, self.rng, self.plant_kwargs
+            )
+        initial = plant.reset(self.rng)
         result.times.append(self.config.t0_s)
         result.states.append(dict(initial))
-        result.outputs.append(dict(self.plant.outputs()))
+        result.outputs.append(dict(plant.outputs()))
         self._notify_sink(result)
 
         for i in range(self.config.n_steps):
@@ -153,10 +201,10 @@ class FixedStepRunner:
                     f"input profile must return a mapping of name to value, "
                     f"got {type(inputs).__name__} at t={t}"
                 )
-            self.plant.step(dict(inputs), self.config.step_s)
+            plant.step(dict(inputs), self.config.step_s)
             result.times.append(self.config.t0_s + (i + 1) * self.config.step_s)
-            result.states.append(dict(self.plant.state()))
-            result.outputs.append(dict(self.plant.outputs()))
+            result.states.append(dict(plant.state()))
+            result.outputs.append(dict(plant.outputs()))
             self._notify_sink(result)
         return result
 
