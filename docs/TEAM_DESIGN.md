@@ -1,6 +1,6 @@
 # Team design: how agents and people build StateTwin
 
-**Obvious Autobuild builds. Claude reviews and finds what is missing. The owner decides.**
+**Obvious Autobuild builds. Claude reviews when the owner asks, and only advises. The owner approves.**
 
 ## 1. The loop
 
@@ -11,12 +11,12 @@ flowchart TD
   P --> B[Builder agents: code, tests, one PR each]
   B --> C{CI}
   C -- fails --> B
-  C -- passes --> R{Claude review}
-  R -- changes needed --> B
-  R -- owner decision needed --> O[Owner]
-  R -- approved --> M[Merge to main]
-  O --> M
-  M --> W[Claude progress review: when the owner asks, and at gates]
+  C -- passes --> O{Owner}
+  O -. asks for review .-> R[Claude review: advice only]
+  R -. findings .-> O
+  O -- changes needed --> B
+  O -- approves --> M[Merge to main]
+  M --> W[Claude progress review: when the owner asks]
   W --> U[Update request: gaps, risks, decisions]
   U -- decision --> O
   U -- approved work --> I
@@ -39,22 +39,23 @@ There are two feedback loops:
 | Builder | Obvious agents, in parallel | Code and tests | Edit protected files to pass a check |
 | Test engineer | Obvious agent, separate task from the builder | Physics and scenario tests | Lower a target |
 | Internal reviewer | Obvious review agent | First review pass | Replace Claude's review |
-| **Independent reviewer** | **Claude, on every PR** | Verdict: approve, changes needed, or owner decision | Write production code |
-| **Progress reviewer** | **Claude, when the owner asks and at gates** | Update request | Pass a gate on its own |
+| **Independent reviewer** | **Claude, when the owner asks** | Findings and advice | Approve, merge or write production code |
+| **Progress reviewer** | **Claude, when the owner asks** | Update request (`.md` file) | Approve work or pass a gate |
 | Release | Obvious agent | Changelog, version, release notes | Release without a passed gate |
 
 Builder and reviewer use different agents on purpose. An agent checking its own work tends to repeat its own mistakes.
 
 ## 3. Who decides what
 
-| Change | Claude can approve | Owner must approve |
-|---|---|---|
-| Code and tests inside one module, meeting existing requirements | Yes | |
-| New third-party dependency | | Yes |
-| Data contract, spec, test plan or Sandbox rules | | Yes |
-| Acceptance target, architecture test, CI or review rules | | Yes |
-| Evidence level raised, gate passed, release published | | Yes |
-| Anything touching real equipment, customer data or the park platform | | Yes |
+**Only the owner approves.** Claude has no approval power, and a review is never an approval.
+
+These need an explicit owner decision, not only a merge:
+
+- New third-party dependency
+- Data contract, spec, test plan or Sandbox rules
+- Acceptance target, architecture test, CI or review rules
+- Evidence level raised, gate passed, release published
+- Anything touching real equipment, customer data or the park platform
 
 `.github/CODEOWNERS` lists the protected files. Decisions are recorded in `docs/decisions/`.
 
@@ -67,11 +68,11 @@ Builder and reviewer use different agents on purpose. An agent checking its own 
 | 3. Write the failing test | Test agent or builder | Names the requirement ID. |
 | 4. Build | Builder | Smallest change that passes. |
 | 5. CI | GitHub | Lint, tests, architecture rules, requirement links. |
-| 6. Review | Claude, in the owner's Claude Code session | One review with a verdict, posted on the pull request. |
+| 6. Review | Claude, if the owner asks | Findings go to the owner, who passes them to Obvious. |
 | 7. Fix | Builder | Answers every "must fix". |
-| 8. Merge | Obvious or owner | All required checks green. See section 8. |
+| 8. Merge | Owner, or Obvious after the owner approves | CI is green. |
 
-**After three rounds of "changes needed"**, Claude asks the owner to step in. Repeated failure usually means the task or the spec is wrong, not the code.
+**After three rounds of "changes needed"**, stop and ask the owner. Repeated failure usually means the task or the spec is wrong, not the code.
 
 **When a builder is blocked or finds the spec unclear**, it opens a "Decision needed" issue and continues with other tasks. Claude gives options and a recommendation in the next review. The owner decides.
 
@@ -81,8 +82,8 @@ Claude reviews from the owner's Claude Code session. There is no review bot, no 
 
 | Ask | Claude does |
 |---|---|
-| "Review" | Reviews every open pull request whose latest commit has no review yet |
-| "Weekly review" | Writes the update request |
+| "Review" | Reviews the open pull requests and reports findings |
+| "Update" | Writes the update request as a `.md` file |
 | "Review gate G1" | Checks the gate conditions and recommends a result |
 
 For a progress review Claude reads merged and open pull requests, CI results, the requirement coverage list and the backlog. It then answers:
@@ -122,13 +123,9 @@ Checked against the Obvious help pages on 2026-12-17:
 
 So the loop has one manual step to begin with: **the owner approves the update request and pastes it into Autobuild.** It is also a useful control.
 
-## 8. Autonomy, in stages
+## 8. Merging
 
-| Stage | Who merges | Move on when |
-|---|---|---|
-| Pilot: first 5 pull requests | Owner merges everything | Obvious has fixed a Claude comment, a red CI and a "changes needed" verdict without help |
-| Normal | Obvious merges when `ci` passes and Claude has approved the latest commit. Protected files still need the owner | G1 passed, with no serious defect found after merge |
-| Extended | As normal, with several initiatives in parallel | — |
+The owner approves every merge. Only the owner can relax this.
 
 Obvious controls human merging with `requireHumanMerge`. It [applies to the whole workspace](https://help.obvious.ai/autobuild/workspace-level-settings), not to one repository, so check the effect on other projects before turning it off.
 
@@ -138,8 +135,7 @@ Obvious controls human merging with `requireHumanMerge`. It [applies to the whol
 |---|---|
 | CI on `main` is red | Only fixes to `main` are merged |
 | More than 5 open pull requests | Finish before starting new work |
-| No Claude review yet | The pull request waits. No review never counts as approval |
-| Three review rounds without approval | Owner steps in |
+| Three review rounds with must-fix items | Owner steps in |
 | Agent spending reaches the weekly limit | Pause new tasks. Set the limit in the Obvious billing page |
 | Pull request from a fork | A maintainer reviews it and, if wanted, moves it to a branch here |
 | Credential, customer data or confidential document found in the repository | Stop, remove access, replace the credential |
@@ -151,6 +147,5 @@ Owner tasks, in order:
 1. Add collaborators with the lowest access they need. This repository is **public**: code, issues, pull requests and workflow logs can be read by anyone.
 2. Choose a licence (D-04).
 3. Install the Obvious GitHub App on this repository and wait for its sandbox to show "Ready". Install command: `pip install -e ".[dev]"`.
-4. Add a branch rule on `main`: pull request required, check `ci` required.
-5. Turn on `requireHumanMerge` in Obvious for the pilot.
-6. Start the build as described in [Build instructions](BUILD_INSTRUCTIONS.md).
+4. Turn on `requireHumanMerge` in Obvious, so that merges wait for the owner.
+5. Start the build as described in [Build instructions](BUILD_INSTRUCTIONS.md).

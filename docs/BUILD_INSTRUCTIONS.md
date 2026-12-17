@@ -63,8 +63,8 @@ flowchart LR
 3. Build the smallest change that passes.
 4. Run the three commands in section 2.
 5. Open a pull request with the template filled in.
-6. Wait for `ci` and for Claude's review, which the owner runs and which appears as a comment on the pull request. Fix every must-fix item on the same branch and reply saying how.
-7. Merge only when `ci` is green, Claude's latest review says "Approved" for the latest commit, protected files have owner approval, and the owner's merge setting allows it.
+6. Wait for `ci` and for the owner. The owner may send you review findings from Claude. Fix every must-fix item on the same branch and reply saying how.
+7. Merge only when `ci` is green and the owner has approved.
 8. In the same pull request, set the status in `docs/BACKLOG.md` when an initiative starts or finishes.
 
 If a task is too large for one clear pull request (about 600 changed lines without generated files), split it and keep the ID: I04-7a, I04-7b.
@@ -83,7 +83,7 @@ Stop the affected work, ask the owner, and continue with anything that does not 
 | D-05 | Before a pack without targets is scored | Targets for that pack |
 | D-06 | Before an adapter is called final | The product's interface document |
 | **G3, G4** | I07 done, I08 done | Gate decision |
-| Review limit | Three "changes needed" verdicts on one pull request | Direction |
+| Review limit | Three "changes needed" reviews on one pull request | Direction |
 
 Ask by opening a "Decision needed" issue that contains a recommendation.
 
@@ -122,7 +122,7 @@ At the end of each initiative, post in the Obvious project:
 - assumptions made and known weaknesses
 - what is waiting for the owner
 
-Claude reviews progress when the owner asks, and at each gate. Work the owner approves from it is added to the matching initiative and takes priority over new features.
+Claude reviews progress when the owner asks. Work the owner approves from it is added to the matching initiative and takes priority over new features.
 
 ## 9. The build is complete when
 
