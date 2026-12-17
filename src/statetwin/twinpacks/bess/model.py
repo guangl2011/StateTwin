@@ -16,8 +16,9 @@ State x = [soc, V1, Tc, Ts]; inputs u = [I, Tamb]; parameters p (in order):
 
 capacity_as is the cell capacity in A*s (SI, AGENTS.md rule 7); `ocv_mid`
 is the open-circuit voltage at SOC 0.5 and the reference temperature. The
-OCV is a linear placeholder — honest but crude, to be replaced by the cited
-LFP curve when I03-3 adds sourced parameters.
+OCV is a linear placeholder — honest but crude. I03-3 records every
+parameter's provenance and uncertainty in twinpacks/bess/parameters.py
+(REQ-PCK-02); a cited LFP curve can replace the placeholder later.
 
 The simulator (I03-1) is separate code by design: this pack shares nothing
 with it but the nameplate data (LFP, 100 Ah, 2.5/3.2/3.65 V limits).
@@ -40,6 +41,7 @@ from statetwin.contracts import (
     StateDistribution,
 )
 from statetwin.twinpacks import Parameter
+from statetwin.twinpacks.bess.parameters import load_sourced_parameters
 
 # Evidence level E1: validated only against its own analytical solution
 # (AGENTS.md rule 11). The model card (I03-8) carries the full statement.
@@ -52,36 +54,6 @@ _NOMINAL_CAPACITY_AH = 100.0
 _OCV_MID_V = 3.3  # near the LFP plateau mid-SOC at 25 degC
 _OCV_SPAN_V = 0.6  # total swing 3.0-3.6 V across SOC at 25 degC
 _D_OCV_D_T = -3.0e-4  # V/K, order of the LFP temperature coefficient
-
-_PARAMETER_SOURCES = {
-    "capacity": "nameplate: 100 Ah nominal LFP prismatic cell (shared with the I03-1 simulator)",
-    "r0": "assumption: ~0.25 mOhm at 1C for a 100 Ah LFP cell; placeholder for I03-3 sourced data",
-    "r1": "assumption: ~1.25 mOhm; placeholder for I03-3 sourced data",
-    "c1": "assumption: polarisation time constant R1*C1 ~ 10 s; placeholder for I03-3",
-    "c_core": "assumption: ~2 kg active mass at ~1000 J/(kg*K); placeholder for I03-3",
-    "c_surface": "assumption: can and casing, ~0.4 kg equivalent; placeholder for I03-3",
-    "rcs": "assumption: core-to-surface conductance ~2 W/K; placeholder for I03-3",
-    "rsa": "assumption: free convection from the can, ~0.5 W/K; placeholder for I03-3",
-    "ocv_mid": f"assumption: {_OCV_MID_V} V at SOC 0.5, 25 degC; LFP plateau; "
-    "I03-3 replaces with a cited curve",
-    "d_ocv_d_soc": "assumption: ~0.6 V span over full SOC; I03-3 replaces with a cited curve",
-    "d_ocv_d_t": "assumption: -0.3 mV/K, order of the LFP temperature coefficient; I03-3 replaces",
-}
-
-_PARAMETER_UNITS = {
-    # The pack suite composes units with '/'; '1' is the SI unit one.
-    "capacity": "A*s/1",
-    "r0": "V/A",
-    "r1": "V/A",
-    "c1": "A*s/V",
-    "c_core": "J/K",
-    "c_surface": "J/K",
-    "rcs": "K/W",
-    "rsa": "K/W",
-    "ocv_mid": "V",
-    "d_ocv_d_soc": "V",
-    "d_ocv_d_t": "V/K",
-}
 
 
 class BatteryConfig(BaseModel):
@@ -138,6 +110,9 @@ class BatteryEstimatorPack:
 
     def __init__(self, config: BatteryConfig | None = None) -> None:
         self._config = config or BatteryConfig()
+        # REQ-PCK-02: the sourced table is validated here, at pack load time,
+        # so an entry without a source can never reach the engine.
+        self._parameters = load_sourced_parameters(self._config)
 
     def config(self) -> BatteryConfig:
         return self._config
@@ -267,26 +242,8 @@ class BatteryEstimatorPack:
         )
 
     def parameters(self) -> Mapping[str, Parameter]:
-        c = self._config
-        values = {
-            "capacity": c.capacity_as,
-            "r0": c.r0,
-            "r1": c.r1,
-            "c1": c.c1,
-            "c_core": c.c_core,
-            "c_surface": c.c_surface,
-            "rcs": c.rcs,
-            "rsa": c.rsa,
-            "ocv_mid": c.ocv_mid,
-            "d_ocv_d_soc": c.d_ocv_d_soc,
-            "d_ocv_d_t": c.d_ocv_d_t,
-        }
-        return {
-            name: Parameter(
-                value=value, unit=_PARAMETER_UNITS[name], source=_PARAMETER_SOURCES[name]
-            )
-            for name, value in values.items()
-        }
+        """The sourced parameter map, loaded and validated at construction."""
+        return dict(self._parameters)
 
     def observable_states(self) -> Sequence[str]:
         return _OBSERVABLE
