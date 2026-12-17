@@ -1,0 +1,12 @@
+# Declaration of record for the heated-mass example pack (REQ-PCK-04).
+name: heated-mass
+version: 0.1.0
+device_type: heated_mass
+evidence_level: E1
+domain:
+  heating_power:
+    min: 0.0
+    max: 2000.0
+  ambient_temperature:
+    min: 233.15
+    max: 323.15
