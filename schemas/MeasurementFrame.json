@@ -1,0 +1,79 @@
+{
+  "additionalProperties": false,
+  "definitions": {
+    "Measurement": {
+      "additionalProperties": false,
+      "properties": {
+        "asset_id": {
+          "title": "Asset Id",
+          "type": "string"
+        },
+        "measured_at": {
+          "format": "date-time",
+          "title": "Measured At",
+          "type": "string"
+        },
+        "quality": {
+          "$ref": "#/definitions/Quality"
+        },
+        "received_at": {
+          "format": "date-time",
+          "title": "Received At",
+          "type": "string"
+        },
+        "unit": {
+          "title": "Unit",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "number"
+        },
+        "variable": {
+          "title": "Variable",
+          "type": "string"
+        }
+      },
+      "required": [
+        "asset_id",
+        "variable",
+        "value",
+        "unit",
+        "measured_at",
+        "received_at",
+        "quality"
+      ],
+      "title": "Measurement",
+      "type": "object"
+    },
+    "Quality": {
+      "enum": [
+        "good",
+        "suspect",
+        "missing"
+      ],
+      "title": "Quality",
+      "type": "string"
+    }
+  },
+  "description": "Measurements for one asset at one processing step.",
+  "properties": {
+    "asset_id": {
+      "title": "Asset Id",
+      "type": "string"
+    },
+    "measurements": {
+      "items": {
+        "$ref": "#/definitions/Measurement"
+      },
+      "title": "Measurements",
+      "type": "array"
+    }
+  },
+  "required": [
+    "asset_id",
+    "measurements"
+  ],
+  "title": "MeasurementFrame",
+  "type": "object"
+}

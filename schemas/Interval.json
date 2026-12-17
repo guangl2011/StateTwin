@@ -1,0 +1,20 @@
+{
+  "additionalProperties": false,
+  "description": "A closed numeric interval; lower must not exceed upper.",
+  "properties": {
+    "lower": {
+      "title": "Lower",
+      "type": "number"
+    },
+    "upper": {
+      "title": "Upper",
+      "type": "number"
+    }
+  },
+  "required": [
+    "lower",
+    "upper"
+  ],
+  "title": "Interval",
+  "type": "object"
+}

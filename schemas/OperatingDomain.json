@@ -1,0 +1,40 @@
+{
+  "additionalProperties": false,
+  "definitions": {
+    "Interval": {
+      "additionalProperties": false,
+      "description": "A closed numeric interval; lower must not exceed upper.",
+      "properties": {
+        "lower": {
+          "title": "Lower",
+          "type": "number"
+        },
+        "upper": {
+          "title": "Upper",
+          "type": "number"
+        }
+      },
+      "required": [
+        "lower",
+        "upper"
+      ],
+      "title": "Interval",
+      "type": "object"
+    }
+  },
+  "description": "The tested operating range of a pack, per input variable.",
+  "properties": {
+    "input_ranges": {
+      "additionalProperties": {
+        "$ref": "#/definitions/Interval"
+      },
+      "title": "Input Ranges",
+      "type": "object"
+    }
+  },
+  "required": [
+    "input_ranges"
+  ],
+  "title": "OperatingDomain",
+  "type": "object"
+}
