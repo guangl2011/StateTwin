@@ -178,6 +178,16 @@ class ConnectedSystem:
     _plants: list[tuple[str, Plant]]
     _connections: list[_ConnectionSpec]
 
+    @property
+    def plant_aliases(self) -> tuple[str, ...]:
+        """The aliases of the plants in the system, in definition order."""
+        return tuple(alias for alias, _ in self._plants)
+
+    @property
+    def connections(self) -> tuple[_ConnectionSpec, ...]:
+        """The system's connections, read-only (power balance monitors these)."""
+        return tuple(self._connections)
+
     def reset(self, rng: np.random.Generator) -> dict[str, float]:
         # Definition order, one shared generator: the runner's seeded rng
         # is the only randomness source in the whole system (REQ-SBX-01).
