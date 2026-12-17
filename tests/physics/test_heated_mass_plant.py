@@ -38,7 +38,8 @@ def test_steady_state_matches_the_analytical_equilibrium():
     # Euler's steady state is exact: dT = 0 gives T = T_amb + q/hA.
     plant = HeatedMassPlant()
     runner = FixedStepRunner(
-        plant, RunConfig(step_s=0.05, duration_s=2000.0, seed=0),
+        plant,
+        RunConfig(step_s=0.05, duration_s=2000.0, seed=0),
         inputs=lambda t: {"heating_power": POWER},
     )
     result = runner.run()
@@ -50,7 +51,8 @@ def test_steady_state_matches_the_analytical_equilibrium():
 def test_full_response_matches_the_exponential_solution():
     plant = HeatedMassPlant()
     runner = FixedStepRunner(
-        plant, RunConfig(step_s=0.05, duration_s=80.0, seed=0),  # 5 time constants
+        plant,
+        RunConfig(step_s=0.05, duration_s=80.0, seed=0),  # 5 time constants
         inputs=lambda t: {"heating_power": POWER},
     )
     result = runner.run()
@@ -68,7 +70,8 @@ def test_time_constant_matches_c_over_h_a():
     # one (within the Euler discretisation budget set at the module top).
     plant = HeatedMassPlant()
     runner = FixedStepRunner(
-        plant, RunConfig(step_s=0.05, duration_s=TAU, seed=0),
+        plant,
+        RunConfig(step_s=0.05, duration_s=TAU, seed=0),
         inputs=lambda t: {"heating_power": POWER},
     )
     result = runner.run()

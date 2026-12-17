@@ -62,7 +62,7 @@ def test_heating_raises_temperature():
 def test_unknown_input_variables_are_ignored():
     # The plant states what it consumes; extra keys come from a shared
     # profile and are not errors.
-    plant = HeatedMassPlant()
+    plant = HeatedMassPlant(initial_temperature_k=300.0)  # above ambient, so it cools
     plant.reset(plant_rng_never_used())
     before = plant.state()["core_temperature"]
     plant.step({"heating_power": 0.0, "unrelated_signal": 5.0}, dt=1.0)
