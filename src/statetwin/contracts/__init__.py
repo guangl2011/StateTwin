@@ -19,7 +19,12 @@ from statetwin.contracts.models import (
     StateDistribution,
     Validity,
 )
-from statetwin.contracts.units import BASE_SI_UNITS, SiUnit
+from statetwin.contracts.units import (
+    BASE_SI_UNITS,
+    NON_SI_UNIT_HINTS,
+    SiUnit,
+    non_si_conversion_hint,
+)
 
 __all__ = [
     "Asset",
@@ -35,10 +40,12 @@ __all__ = [
     "Margin",
     "Measurement",
     "MeasurementFrame",
+    "NON_SI_UNIT_HINTS",
     "OperatingDomain",
     "PackInfo",
     "Quality",
     "SiUnit",
     "StateDistribution",
     "Validity",
+    "non_si_conversion_hint",
 ]
