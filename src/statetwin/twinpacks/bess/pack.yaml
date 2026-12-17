@@ -1,0 +1,12 @@
+# Declaration of record for the battery estimator pack (REQ-PCK-04, I03-2).
+name: battery-estimator
+version: 0.1.0
+device_type: battery
+evidence_level: E1
+domain:
+  current:
+    min: -50.0
+    max: 100.0
+  ambient_temperature:
+    min: 233.15
+    max: 323.15
