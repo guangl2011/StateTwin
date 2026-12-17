@@ -26,6 +26,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from statetwin.sandbox.controller import Controller, validate_setpoints
 from statetwin.sandbox.plants.base import Plant
 from statetwin.sandbox.variation import PlantVariation
 
@@ -158,6 +159,7 @@ class FixedStepRunner:
         sink: RunSink | None = None,
         variation: PlantVariation | None = None,
         plant_kwargs: Mapping[str, object] | None = None,
+        controller: Controller | None = None,
     ) -> None:
         self.plant = plant
         self.config = config
@@ -167,6 +169,12 @@ class FixedStepRunner:
         # passing unchanged).
         self.sink = sink
         self.variation = variation
+        # The external controller seam (REQ-SBX-07): when None (the
+        # default) the run behaves exactly as without one. A controller
+        # sees the plant's observable outputs only — never `state()` or
+        # any other truth — and its validated setpoints merge into the
+        # plant's inputs for the step.
+        self.controller = controller
         # Fixed constructor settings the plant is rebuilt with when
         # variation redraws the varied ones (I02-6 passes YAML settings
         # through here).
@@ -201,7 +209,16 @@ class FixedStepRunner:
                     f"input profile must return a mapping of name to value, "
                     f"got {type(inputs).__name__} at t={t}"
                 )
-            plant.step(dict(inputs), self.config.step_s)
+            inputs = dict(inputs)
+            if self.controller is not None:
+                # REQ-SBX-07: the controller faces the equipment through
+                # outputs() — the observable surface — never state(). It
+                # gets a fresh mapping, so it cannot mutate the run's
+                # recorded data and void REQ-SBX-01 determinism.
+                measurements = dict(plant.outputs())
+                answer = self.controller.step(t, measurements)
+                inputs.update(validate_setpoints(answer, profile_inputs=inputs))
+            plant.step(inputs, self.config.step_s)
             result.times.append(self.config.t0_s + (i + 1) * self.config.step_s)
             result.states.append(dict(plant.state()))
             result.outputs.append(dict(plant.outputs()))
