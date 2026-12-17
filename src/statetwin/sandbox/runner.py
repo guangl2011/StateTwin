@@ -27,6 +27,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from statetwin.sandbox.controller import Controller, validate_setpoints
+from statetwin.sandbox.faults import FaultSchedule
 from statetwin.sandbox.plants.base import Plant
 from statetwin.sandbox.variation import PlantVariation
 
@@ -160,6 +161,7 @@ class FixedStepRunner:
         variation: PlantVariation | None = None,
         plant_kwargs: Mapping[str, object] | None = None,
         controller: Controller | None = None,
+        faults: FaultSchedule | None = None,
     ) -> None:
         self.plant = plant
         self.config = config
@@ -179,6 +181,10 @@ class FixedStepRunner:
         # variation redraws the varied ones (I02-6 passes YAML settings
         # through here).
         self.plant_kwargs = dict(plant_kwargs) if plant_kwargs else {}
+        # Equipment faults on a schedule (I02-4, REQ-SBX-05). Purely
+        # additive: when None (the default) the run behaves exactly as
+        # before the fault seam existed.
+        self.faults = faults
         # The run's single controlled randomness entry point (REQ-SBX-01):
         # reset, and from I02-3/I02-4 the sensor and fault models, all draw
         # from this one generator.
@@ -187,6 +193,11 @@ class FixedStepRunner:
     def run(self) -> RunResult:
         """Reset the plant and step it to the end of the horizon."""
         result = RunResult(config=self.config)
+        if self.faults is not None:
+            # Same seam as the sensors: any randomness the fault
+            # schedule draws comes from the run's single generator
+            # (REQ-SBX-01).
+            self.faults.reset(self.rng)
         # Plant variation draws first, from the run's single generator
         # (REQ-SBX-01): same seed, same plant; the drawn values are truth
         # (REQ-SBX-03).
@@ -218,7 +229,14 @@ class FixedStepRunner:
                 measurements = dict(plant.outputs())
                 answer = self.controller.step(t, measurements)
                 inputs.update(validate_setpoints(answer, profile_inputs=inputs))
-            plant.step(inputs, self.config.step_s)
+            if self.faults is not None:
+                # Faults active on this step patch the plant and may
+                # return adjusted inputs (REQ-SBX-05). They act after
+                # the controller: a degraded unit receives whatever it
+                # is commanded, so reduced_efficiency scales the final
+                # commanded power.
+                inputs = self.faults.before_step(t, inputs, plant)
+            plant.step(dict(inputs), self.config.step_s)
             result.times.append(self.config.t0_s + (i + 1) * self.config.step_s)
             result.states.append(dict(plant.state()))
             result.outputs.append(dict(plant.outputs()))
