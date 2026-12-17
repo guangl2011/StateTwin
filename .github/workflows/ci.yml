@@ -20,3 +20,5 @@ jobs:
       - run: ruff format --check .
       - run: pytest
       - run: python scripts/factory/trace_reqs.py
+      # REQ-CON-05: contract schemas must be regenerated when the models change.
+      - run: python scripts/factory/export_schemas.py --check

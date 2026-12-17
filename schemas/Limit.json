@@ -1,0 +1,35 @@
+{
+  "additionalProperties": false,
+  "description": "One equipment limit, with its source and the unfavourable direction.",
+  "properties": {
+    "direction": {
+      "title": "Direction",
+      "type": "string"
+    },
+    "name": {
+      "title": "Name",
+      "type": "string"
+    },
+    "source": {
+      "title": "Source",
+      "type": "string"
+    },
+    "unit": {
+      "title": "Unit",
+      "type": "string"
+    },
+    "value": {
+      "title": "Value",
+      "type": "number"
+    }
+  },
+  "required": [
+    "name",
+    "value",
+    "unit",
+    "source",
+    "direction"
+  ],
+  "title": "Limit",
+  "type": "object"
+}

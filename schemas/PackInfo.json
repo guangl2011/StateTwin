@@ -1,0 +1,42 @@
+{
+  "additionalProperties": false,
+  "definitions": {
+    "EvidenceLevel": {
+      "enum": [
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "title": "EvidenceLevel",
+      "type": "string"
+    }
+  },
+  "description": "Identity and evidence level of a TwinPack (pack.yaml).",
+  "properties": {
+    "device_type": {
+      "title": "Device Type",
+      "type": "string"
+    },
+    "evidence_level": {
+      "$ref": "#/definitions/EvidenceLevel"
+    },
+    "name": {
+      "title": "Name",
+      "type": "string"
+    },
+    "version": {
+      "title": "Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "name",
+    "version",
+    "device_type",
+    "evidence_level"
+  ],
+  "title": "PackInfo",
+  "type": "object"
+}

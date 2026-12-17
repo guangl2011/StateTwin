@@ -1,0 +1,56 @@
+{
+  "additionalProperties": false,
+  "definitions": {
+    "Quality": {
+      "enum": [
+        "good",
+        "suspect",
+        "missing"
+      ],
+      "title": "Quality",
+      "type": "string"
+    }
+  },
+  "properties": {
+    "asset_id": {
+      "title": "Asset Id",
+      "type": "string"
+    },
+    "measured_at": {
+      "format": "date-time",
+      "title": "Measured At",
+      "type": "string"
+    },
+    "quality": {
+      "$ref": "#/definitions/Quality"
+    },
+    "received_at": {
+      "format": "date-time",
+      "title": "Received At",
+      "type": "string"
+    },
+    "unit": {
+      "title": "Unit",
+      "type": "string"
+    },
+    "value": {
+      "title": "Value",
+      "type": "number"
+    },
+    "variable": {
+      "title": "Variable",
+      "type": "string"
+    }
+  },
+  "required": [
+    "asset_id",
+    "variable",
+    "value",
+    "unit",
+    "measured_at",
+    "received_at",
+    "quality"
+  ],
+  "title": "Measurement",
+  "type": "object"
+}

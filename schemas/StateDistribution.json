@@ -1,0 +1,34 @@
+{
+  "additionalProperties": false,
+  "description": "A state estimate as mean and standard deviation per named state.",
+  "properties": {
+    "mean": {
+      "items": {
+        "type": "number"
+      },
+      "title": "Mean",
+      "type": "array"
+    },
+    "names": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Names",
+      "type": "array"
+    },
+    "std": {
+      "items": {
+        "type": "number"
+      },
+      "title": "Std",
+      "type": "array"
+    }
+  },
+  "required": [
+    "names",
+    "mean",
+    "std"
+  ],
+  "title": "StateDistribution",
+  "type": "object"
+}

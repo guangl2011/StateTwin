@@ -1,0 +1,38 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "asset_id": {
+      "title": "Asset Id",
+      "type": "string"
+    },
+    "bindings": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Bindings",
+      "type": "object"
+    },
+    "device_type": {
+      "title": "Device Type",
+      "type": "string"
+    },
+    "nameplate": {
+      "additionalProperties": true,
+      "title": "Nameplate",
+      "type": "object"
+    },
+    "twinpack": {
+      "title": "Twinpack",
+      "type": "string"
+    }
+  },
+  "required": [
+    "asset_id",
+    "device_type",
+    "nameplate",
+    "twinpack",
+    "bindings"
+  ],
+  "title": "Asset",
+  "type": "object"
+}

@@ -1,0 +1,47 @@
+{
+  "additionalProperties": false,
+  "definitions": {
+    "EventKind": {
+      "enum": [
+        "limit_warning",
+        "sensor_fault",
+        "drift",
+        "abstain"
+      ],
+      "title": "EventKind",
+      "type": "string"
+    }
+  },
+  "properties": {
+    "asset_id": {
+      "title": "Asset Id",
+      "type": "string"
+    },
+    "evidence": {
+      "additionalProperties": true,
+      "title": "Evidence",
+      "type": "object"
+    },
+    "kind": {
+      "$ref": "#/definitions/EventKind"
+    },
+    "severity": {
+      "title": "Severity",
+      "type": "string"
+    },
+    "started_at": {
+      "format": "date-time",
+      "title": "Started At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "asset_id",
+    "kind",
+    "severity",
+    "started_at",
+    "evidence"
+  ],
+  "title": "Event",
+  "type": "object"
+}

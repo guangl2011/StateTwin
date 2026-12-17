@@ -1,0 +1,145 @@
+{
+  "additionalProperties": false,
+  "definitions": {
+    "DataWindow": {
+      "additionalProperties": false,
+      "description": "The time span of data an output was computed from.",
+      "properties": {
+        "end": {
+          "format": "date-time",
+          "title": "End",
+          "type": "string"
+        },
+        "start": {
+          "format": "date-time",
+          "title": "Start",
+          "type": "string"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "title": "DataWindow",
+      "type": "object"
+    },
+    "EvidenceLevel": {
+      "enum": [
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "title": "EvidenceLevel",
+      "type": "string"
+    },
+    "Interval": {
+      "additionalProperties": false,
+      "description": "A closed numeric interval; lower must not exceed upper.",
+      "properties": {
+        "lower": {
+          "title": "Lower",
+          "type": "number"
+        },
+        "upper": {
+          "title": "Upper",
+          "type": "number"
+        }
+      },
+      "required": [
+        "lower",
+        "upper"
+      ],
+      "title": "Interval",
+      "type": "object"
+    },
+    "Validity": {
+      "enum": [
+        "in_domain",
+        "extrapolated",
+        "abstain"
+      ],
+      "title": "Validity",
+      "type": "string"
+    }
+  },
+  "properties": {
+    "asset_id": {
+      "title": "Asset Id",
+      "type": "string"
+    },
+    "data_window": {
+      "$ref": "#/definitions/DataWindow"
+    },
+    "evidence_level": {
+      "$ref": "#/definitions/EvidenceLevel"
+    },
+    "expires_at": {
+      "format": "date-time",
+      "title": "Expires At",
+      "type": "string"
+    },
+    "interval_90": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/Interval"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "model_version": {
+      "title": "Model Version",
+      "type": "string"
+    },
+    "reason": {
+      "default": "",
+      "title": "Reason",
+      "type": "string"
+    },
+    "timestamp": {
+      "format": "date-time",
+      "title": "Timestamp",
+      "type": "string"
+    },
+    "unit": {
+      "title": "Unit",
+      "type": "string"
+    },
+    "validity": {
+      "$ref": "#/definitions/Validity"
+    },
+    "value": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Value"
+    },
+    "variable": {
+      "title": "Variable",
+      "type": "string"
+    }
+  },
+  "required": [
+    "asset_id",
+    "variable",
+    "unit",
+    "validity",
+    "timestamp",
+    "expires_at",
+    "model_version",
+    "evidence_level",
+    "data_window"
+  ],
+  "title": "Estimate",
+  "type": "object"
+}
