@@ -1,0 +1,104 @@
+"""Tests for the acceptance-target loader (I01-6, REQ-EVL-03)."""
+
+from pathlib import Path
+
+import pytest
+
+from statetwin.evaluation import (
+    InvalidMetricsError,
+    UnknownPackError,
+    load_acceptance_targets,
+    parse_acceptance_targets,
+)
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+METRICS_PATH = REPO_ROOT / "acceptance" / "metrics.yaml"
+
+
+def write_metrics(tmp_path: Path, text: str) -> Path:
+    path = tmp_path / "metrics.yaml"
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+@pytest.mark.req("REQ-EVL-03")
+def test_loads_the_real_metrics_file():
+    targets = load_acceptance_targets(METRICS_PATH)
+
+    assert targets.version == 1
+    bess = targets.targets_for_pack("bess")
+    assert bess["cell_core_temperature_rmse_k"].max == 2.0
+    assert bess["soc_rmse"].max == 0.03
+    assert targets.common["interval_90_coverage"].min == 0.85
+    assert targets.common["interval_90_coverage"].max == 0.95
+
+
+@pytest.mark.req("REQ-EVL-03")
+def test_unknown_top_level_key_raises(tmp_path):
+    path = write_metrics(
+        tmp_path,
+        "version: 1\nstatus: provisional\nmystery: 1\npacks:\n  bess:\n    soc_rmse: {max: 0.03}\n",
+    )
+    with pytest.raises(InvalidMetricsError, match="mystery"):
+        load_acceptance_targets(path)
+
+
+@pytest.mark.req("REQ-EVL-03")
+def test_unknown_key_in_a_metric_bound_raises(tmp_path):
+    path = write_metrics(
+        tmp_path,
+        "version: 1\npacks:\n  bess:\n    soc_rmse: {max: 0.03, unit: ratio}\n",
+    )
+    with pytest.raises(InvalidMetricsError, match="unit"):
+        load_acceptance_targets(path)
+
+
+@pytest.mark.req("REQ-EVL-03")
+def test_request_for_a_pack_without_targets_raises(tmp_path):
+    path = write_metrics(
+        tmp_path,
+        "version: 1\npacks:\n  bess:\n    soc_rmse: {max: 0.03}\n",
+    )
+    targets = load_acceptance_targets(path)
+    with pytest.raises(UnknownPackError, match="chiller"):
+        targets.targets_for_pack("chiller")
+
+
+@pytest.mark.req("REQ-EVL-03")
+def test_request_for_a_pack_absent_from_the_real_file_raises():
+    targets = load_acceptance_targets(METRICS_PATH)
+    with pytest.raises(UnknownPackError, match="chiller"):
+        targets.targets_for_pack("chiller")
+
+
+@pytest.mark.req("REQ-EVL-03")
+def test_malformed_metric_value_raises(tmp_path):
+    path = write_metrics(
+        tmp_path,
+        'version: 1\npacks:\n  bess:\n    soc_rmse: {max: "three"}\n',
+    )
+    with pytest.raises(InvalidMetricsError, match="soc_rmse"):
+        load_acceptance_targets(path)
+
+
+@pytest.mark.req("REQ-EVL-03")
+def test_metric_bound_without_min_or_max_raises(tmp_path):
+    path = write_metrics(tmp_path, "version: 1\npacks:\n  bess:\n    soc_rmse: {}\n")
+    with pytest.raises(InvalidMetricsError, match="soc_rmse"):
+        load_acceptance_targets(path)
+
+
+@pytest.mark.req("REQ-EVL-03")
+def test_missing_metrics_file_raises(tmp_path):
+    with pytest.raises(InvalidMetricsError, match="metrics.yaml"):
+        load_acceptance_targets(tmp_path / "metrics.yaml")
+
+
+@pytest.mark.req("REQ-EVL-03")
+def test_parse_accepts_no_targets_written_in_code():
+    # A target file without the packs this loader has never heard of must still
+    # load: metric and pack names come from the file, never from code.
+    targets = parse_acceptance_targets(
+        {"version": 2, "packs": {"chiller": {"cop_rmse": {"max": 0.1}}}}
+    )
+    assert targets.targets_for_pack("chiller")["cop_rmse"].max == 0.1
