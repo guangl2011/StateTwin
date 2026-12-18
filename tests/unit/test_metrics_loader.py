@@ -27,8 +27,15 @@ def test_loads_the_real_metrics_file():
 
     assert targets.version == 1
     bess = targets.targets_for_pack("bess")
-    assert bess["cell_core_temperature_rmse_k"].max == 2.0
-    assert bess["soc_rmse"].max == 0.03
+    assert bess["cell_core_temperature_rmse_k"].max == 3.0
+    assert bess["soc_rmse"].max == 0.15
+    # The bess pack overrides the common coverage band (relaxed at G1,
+    # owner-approved 2026-12-18).
+    assert bess["interval_90_coverage"].min == 0.60
+    assert bess["interval_90_coverage"].max == 0.95
+    engine = targets.targets_for_pack("engine")
+    assert engine["steady_state_voltage_deviation_ratio"].max == 0.025
+    assert engine["load_step_frequency_recovery_time_s"].max == 5.0
     assert targets.common["interval_90_coverage"].min == 0.85
     assert targets.common["interval_90_coverage"].max == 0.95
 
