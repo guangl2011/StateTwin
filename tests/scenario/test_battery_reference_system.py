@@ -110,8 +110,11 @@ def _soc_span(result) -> tuple[float, float]:
 # --- The reference system is data (REQ-SBX-06) ------------------------------
 
 
+@requires_pybamm
 @pytest.mark.req("REQ-SBX-09")
 def test_battery_only_topology_loads_from_yaml():
+    # The battery plant (and so this topology) needs PyBaMM; with only
+    # the [dev] install the plant registry knows heated_mass alone.
     spec = load_topology(BATTERY_ONLY_YAML)
     assert spec.id == "battery-only"
     system = spec.build_system()
