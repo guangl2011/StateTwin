@@ -52,11 +52,17 @@ from statetwin.evaluation.runs import (  # noqa: E402
     VariableRunScore,
     score_run,
 )
+from statetwin.evaluation.value import (  # noqa: E402
+    CaseValue,
+    ValueComparison,
+    three_case_value,
+)
 
 __all__ += [
     "RUN_LEVEL_METRICS",
     "VARIABLE_METRICS",
     "AggregateScore",
+    "CaseValue",
     "EvidenceDecision",
     "LEVEL_CLAIMS",
     "LEVEL_DATA_TYPES",
@@ -65,6 +71,7 @@ __all__ += [
     "RunObservations",
     "RunScore",
     "SamplePair",
+    "ValueComparison",
     "VariableRunScore",
     "aggregate_runs",
     "build_report",
@@ -74,5 +81,6 @@ __all__ += [
     "report_status",
     "request_evidence_raise",
     "score_run",
+    "three_case_value",
     "write_reports",
 ]
