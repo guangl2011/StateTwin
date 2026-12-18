@@ -1,0 +1,19 @@
+# Declaration of record for the reciprocating-engine generator estimator pack
+# (REQ-PCK-04, I05-3; device type chosen by decision D-01).
+name: generator-estimator
+version: 0.1.0
+device_type: generator
+evidence_level: E1
+domain:
+  # Fuel input as fuel power (W): 0 to the EM0777-01 100 % load fuel rate
+  # (249.0 L/h * 0.850 kg/L * 42780 kJ/kg / 3600 s).
+  fuel_power:
+    min: 0.0
+    max: 2515107.5
+  # Genset load (W): 0 to the 1000 ekW rating.
+  load_power:
+    min: 0.0
+    max: 1000000.0
+  ambient_temperature:
+    min: 233.15
+    max: 323.15
