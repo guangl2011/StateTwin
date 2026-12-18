@@ -5,6 +5,7 @@ from statetwin.engine.approval import (
     ParameterDecision,
     UpdateStatus,
 )
+from statetwin.engine.forecast import Forecast, ForecastStep, forecast
 from statetwin.engine.input_quality import (
     Disposition,
     InputQualityCounts,
@@ -18,6 +19,8 @@ from statetwin.engine.validity import ValidityPolicy, ValidityVerdict, classify,
 __all__ = [
     "Disposition",
     "FilterDiverged",
+    "Forecast",
+    "ForecastStep",
     "InputQualityCounts",
     "MeasurementTimeFilter",
     "MeasurementTimeQueue",
@@ -29,6 +32,7 @@ __all__ = [
     "ValidityPolicy",
     "ValidityVerdict",
     "classify",
+    "forecast",
     "guarded_step",
     "pack_callables",
 ]
