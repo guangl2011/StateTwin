@@ -5,6 +5,12 @@ from statetwin.engine.approval import (
     ParameterDecision,
     UpdateStatus,
 )
+from statetwin.engine.fault_detection import (
+    FaultDetectionConfig,
+    SensorFaultDetector,
+    detection_delay_s,
+    false_alarm_rate_per_sample,
+)
 from statetwin.engine.forecast import Forecast, ForecastStep, forecast
 from statetwin.engine.input_quality import (
     Disposition,
@@ -18,6 +24,7 @@ from statetwin.engine.validity import ValidityPolicy, ValidityVerdict, classify,
 
 __all__ = [
     "Disposition",
+    "FaultDetectionConfig",
     "FilterDiverged",
     "Forecast",
     "ForecastStep",
@@ -31,8 +38,11 @@ __all__ = [
     "UpdateStatus",
     "ValidityPolicy",
     "ValidityVerdict",
+    "SensorFaultDetector",
     "classify",
     "forecast",
+    "detection_delay_s",
+    "false_alarm_rate_per_sample",
     "guarded_step",
     "pack_callables",
 ]
