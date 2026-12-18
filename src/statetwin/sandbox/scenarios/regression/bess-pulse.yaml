@@ -1,0 +1,9 @@
+# Regression mirror of dev/bess-pulse (I03-7): a tenth of the horizon,
+# same C/4 pulse train (1.84 W at the 3.2 V nameplate nominal voltage
+# = 0.575 A, 10 s of every 120 s). Small and fast, for
+# every-pull-request runs (SANDBOX.md section 7).
+id: bess-pulse-regression
+system: ../battery-only.yaml
+duration_s: 600
+step_s: 1.0
+load: {profile: pulse, peak_w: 1.84, period_s: 120.0, pulse_s: 10.0}

@@ -1,0 +1,9 @@
+# Regression mirror of dev/bess-steady-discharge (I03-7): a tenth of
+# the horizon, same C/4 load (1.84 W at the 3.2 V nameplate nominal
+# voltage = 0.575 A). Small and fast, for every-pull-request runs
+# (SANDBOX.md section 7).
+id: bess-steady-discharge-regression
+system: ../battery-only.yaml
+duration_s: 600
+step_s: 1.0
+load: {profile: job, peak_w: 1.84, start_s: 0.0, stop_s: 600.0}

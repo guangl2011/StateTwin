@@ -1,0 +1,13 @@
+# Synchronised pulses: the I02-5 `pulse` profile on the cell (I03-7).
+#
+# C/4 (1.84 W at the 3.2 V nameplate nominal voltage = 0.575 A) for 10 s
+# of every 120 s, one simulated hour at 1 s steps: 300 s on, 3300 s at
+# rest. The pulse train exercises the estimator's polarisation node
+# (R1*C1 ~ 10 s, fast against the 120 s period) and the thermal lag
+# between pulses. Starting at half charge, the hour ends near SOC 0.48,
+# far from the 2.0-3.6 V window.
+id: bess-pulse
+system: ../battery-only.yaml
+duration_s: 3600
+step_s: 1.0
+load: {profile: pulse, peak_w: 1.84, period_s: 120.0, pulse_s: 10.0}

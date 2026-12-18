@@ -1,0 +1,14 @@
+# Steady charge: the discharge case in reverse (I03-7).
+#
+# A C/4 charger for one simulated hour at 1 s steps: `direction: charge`
+# delivers the load's watts *to* the cell (negative current, spec
+# section 5.1's sign convention), so SOC rises a quarter of the 2.3 Ah
+# cell. The load is stated in watts (I02-5 profiles): 1.84 W at the
+# 3.2 V nameplate nominal voltage = 0.575 A = C/4. Starting at half
+# charge, the hour ends at SOC 0.75, terminal voltage ~3.33 V — far
+# from the 3.6 V window's edge.
+id: bess-steady-charge
+system: ../battery-only.yaml
+duration_s: 3600
+step_s: 1.0
+load: {profile: job, peak_w: 1.84, start_s: 0.0, stop_s: 3600.0, direction: charge}

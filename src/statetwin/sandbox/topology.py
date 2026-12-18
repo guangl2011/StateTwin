@@ -304,14 +304,24 @@ def load_topology_data(data: object, source: str = "<data>") -> TopologySpec:
                     f"'plants' (known: {sorted(known)})"
                 )
     # The source side of a connection is checkable up front: ask each built
-    # plant what it reports.
-    outputs_by_alias = {alias: set(plant.outputs()) for alias, plant in built}
+    # plant what it reports. Some plants can only report after `reset`
+    # (the battery's initial-state solve, I03-1) — for those the check
+    # happens at step time instead: `ConnectedSystem.step` re-validates
+    # every source against the live outputs and raises the same
+    # TopologyError, so a bad endpoint stays a loud error, only later.
+    outputs_by_alias: dict[str, set[str] | None] = {}
+    for alias, plant in built:
+        try:
+            outputs_by_alias[alias] = set(plant.outputs())
+        except RuntimeError:
+            outputs_by_alias[alias] = None
     for conn in connections:
-        if conn.from_signal not in outputs_by_alias[conn.from_alias]:
+        reported = outputs_by_alias[conn.from_alias]
+        if reported is not None and conn.from_signal not in reported:
             raise TopologyError(
                 f"connection source '{conn.from_alias}.{conn.from_signal}' is "
                 f"not an output of plant '{conn.from_alias}' (has: "
-                f"{sorted(outputs_by_alias[conn.from_alias])})"
+                f"{sorted(reported)})"
             )
 
     _detect_cycle(known, connections)

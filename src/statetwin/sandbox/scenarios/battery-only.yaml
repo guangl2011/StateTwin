@@ -1,0 +1,15 @@
+# The battery-only reference system (docs/SANDBOX.md section 5, I03-7).
+#
+# One PyBaMM LFP cell (I03-1) as a standalone system: no connections,
+# because a single plant has nothing to wire to. The alias `battery`
+# is how scenarios address its inputs (`battery.current`,
+# `battery.ambient_temperature`) and read its outputs
+# (`battery.terminal_voltage`, `battery.surface_temperature`).
+#
+# The plant runs on the Prada2013 parameter set's defaults; a scenario
+# may vary the stated-assumption parameters (initial_soc, r_core_surface,
+# c_surface) through `params` here or `plant_variation` in the scenario.
+id: battery-only
+plants:
+  battery:
+    plant: battery

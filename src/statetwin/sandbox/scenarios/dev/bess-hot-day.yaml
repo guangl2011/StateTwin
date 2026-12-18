@@ -1,0 +1,16 @@
+# Hot day: the environmental case (I03-7).
+#
+# The SANDBOX.md section 6 example's shape — a `gpu_checkpoint` load at
+# 40 degC ambient — scaled to the 2.3 Ah Prada2013 cell: 0.92 W peak
+# (0.2875 A at the 3.2 V nameplate nominal voltage, ~C/8), dropping 70%
+# for 60 s of every 600 s while a checkpoint is written. One simulated
+# hour at 1 s steps. The 313.15 K ambient sits inside the estimator
+# pack's tested range (233.15-323.15 K, twinpacks/bess/pack.yaml) and
+# well above the parameter set's 298.15 K reference, so the two-node
+# thermal chain runs warm.
+id: bess-hot-day
+system: ../battery-only.yaml
+duration_s: 3600
+step_s: 1.0
+ambient: {profile: constant, kelvin: 313.15}
+load: {profile: gpu_checkpoint, peak_w: 0.92, drop_fraction: 0.7, period_s: 600.0, drop_s: 60.0}
