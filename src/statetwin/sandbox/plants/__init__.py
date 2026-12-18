@@ -4,8 +4,12 @@ from __future__ import annotations
 
 import importlib.util
 
-from statetwin.sandbox.plants import heated_mass  # noqa: F401 - registers plants
+from statetwin.sandbox.plants import (  # noqa: F401 - registers plants
+    electrical_bus,
+    heated_mass,
+)
 from statetwin.sandbox.plants.base import Plant
+from statetwin.sandbox.plants.electrical_bus import ElectricalBusPlant
 from statetwin.sandbox.plants.heated_mass import HeatedMassPlant
 from statetwin.sandbox.plants.registry import (
     UnknownPlantError,
@@ -26,6 +30,7 @@ else:  # pragma: no cover - depends on the environment's extras
 
 __all__ = [
     "BatteryPlant",
+    "ElectricalBusPlant",
     "HeatedMassPlant",
     "Plant",
     "UnknownPlantError",
