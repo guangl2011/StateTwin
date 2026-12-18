@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import importlib.util
+
 from statetwin.sandbox.plants import heated_mass  # noqa: F401 - registers plants
 from statetwin.sandbox.plants.base import Plant
 from statetwin.sandbox.plants.heated_mass import HeatedMassPlant
@@ -12,7 +14,18 @@ from statetwin.sandbox.plants.registry import (
     register,
 )
 
+# The battery plant needs PyBaMM, the optional [sandbox] extra: importing
+# it unconditionally would break every environment without it. Checking
+# the spec first (instead of catching ImportError) means a broken battery
+# module still raises loudly when PyBaMM *is* installed.
+if importlib.util.find_spec("pybamm") is not None:
+    from statetwin.sandbox.plants import battery  # noqa: F401 - registers plants
+    from statetwin.sandbox.plants.battery import BatteryPlant
+else:  # pragma: no cover - depends on the environment's extras
+    BatteryPlant = None  # type: ignore[assignment, misc]
+
 __all__ = [
+    "BatteryPlant",
     "HeatedMassPlant",
     "Plant",
     "UnknownPlantError",
