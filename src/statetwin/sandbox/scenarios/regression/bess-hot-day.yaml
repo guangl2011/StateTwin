@@ -1,0 +1,10 @@
+# Regression mirror of dev/bess-hot-day (I03-7): a tenth of the
+# horizon, same checkpoint load (0.92 W peak at the 3.2 V nameplate
+# nominal voltage = 0.2875 A) at 40 degC ambient. Small and fast, for
+# every-pull-request runs (SANDBOX.md section 7).
+id: bess-hot-day-regression
+system: ../battery-only.yaml
+duration_s: 600
+step_s: 1.0
+ambient: {profile: constant, kelvin: 313.15}
+load: {profile: gpu_checkpoint, peak_w: 0.92, drop_fraction: 0.7, period_s: 600.0, drop_s: 60.0}

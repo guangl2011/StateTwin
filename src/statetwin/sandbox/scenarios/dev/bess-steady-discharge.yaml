@@ -1,0 +1,14 @@
+# Steady discharge: the reference system's standard case (I03-7).
+#
+# A C/4 load for one simulated hour at 1 s steps: the REQ-SBX-09
+# performance case and the coulomb-counting check (a quarter of the
+# 2.3 Ah cell) in one. The load is stated in watts (I02-5 profiles) and
+# the test glue converts to current at the 3.2 V nameplate nominal
+# voltage: 1.84 W = 0.575 A = C/4. The cell starts at half charge and
+# ends the hour at SOC 0.25, terminal voltage ~3.15 V — far from the
+# 2.0-3.6 V window's edges.
+id: bess-steady-discharge
+system: ../battery-only.yaml
+duration_s: 3600
+step_s: 1.0
+load: {profile: job, peak_w: 1.84, start_s: 0.0, stop_s: 3600.0}
