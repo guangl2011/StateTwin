@@ -7,10 +7,12 @@ import importlib.util
 from statetwin.sandbox.plants import (  # noqa: F401 - registers plants
     electrical_bus,
     heated_mass,
+    recip_engine,
 )
 from statetwin.sandbox.plants.base import Plant
 from statetwin.sandbox.plants.electrical_bus import ElectricalBusPlant
 from statetwin.sandbox.plants.heated_mass import HeatedMassPlant
+from statetwin.sandbox.plants.recip_engine import ReciprocatingEnginePlant
 from statetwin.sandbox.plants.registry import (
     UnknownPlantError,
     create_plant,
@@ -32,6 +34,7 @@ __all__ = [
     "BatteryPlant",
     "ElectricalBusPlant",
     "HeatedMassPlant",
+    "ReciprocatingEnginePlant",
     "Plant",
     "UnknownPlantError",
     "create_plant",
