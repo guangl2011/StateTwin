@@ -204,6 +204,31 @@ class UnscentedKalmanFilter:
         """The posterior state covariance (a copy)."""
         return self._covariance.copy()
 
+    @property
+    def process_noise(self) -> np.ndarray:
+        """The process-noise covariance (a copy)."""
+        return self._process_noise.copy()
+
+    @property
+    def measurement_noise(self) -> np.ndarray:
+        """The measurement-noise covariance (a copy)."""
+        return self._measurement_noise.copy()
+
+    @property
+    def alpha(self) -> float:
+        """The sigma-point spread parameter."""
+        return self._alpha
+
+    @property
+    def beta(self) -> float:
+        """The prior-knowledge weight on the centre point."""
+        return self._beta
+
+    @property
+    def kappa(self) -> float:
+        """The secondary scaling parameter."""
+        return self._kappa
+
     def distribution(self) -> StateDistribution:
         """The posterior as the contract's mean/std form (marginal stds)."""
         return StateDistribution(
