@@ -31,6 +31,15 @@ PredictFn = Callable[[np.ndarray, np.ndarray, float], np.ndarray]
 MeasureFn = Callable[[np.ndarray, np.ndarray], np.ndarray]
 
 
+class FilterDiverged(ValueError):
+    """The filter's state is no longer a usable covariance; it must not publish.
+
+    A subclass of ValueError, so callers that treat any validation failure the
+    same keep working, while the validity gate can convert exactly this signal
+    into an abstain (REQ-ENG-03) and nothing else.
+    """
+
+
 def pack_callables(
     pack: TwinPack, p: Any, sensor_channels: Sequence[int] | None = None
 ) -> tuple[
@@ -113,7 +122,7 @@ def _cholesky(cov: np.ndarray, what: str) -> np.ndarray:
         except np.linalg.LinAlgError:
             cov = cov + jitter * np.eye(len(cov))
             jitter *= 10.0
-    raise ValueError(
+    raise FilterDiverged(
         f"{what} is not positive definite even with jitter — the filter has "
         "diverged; refusing to publish estimates from a broken state"
     )
@@ -133,7 +142,7 @@ def _quadrature(
     """
     mapped = np.array([transform(point) for point in points], dtype=float)
     if not np.all(np.isfinite(mapped)):
-        raise ValueError(
+        raise FilterDiverged(
             f"{what} produced a non-finite output — the filter has diverged; "
             "refusing to publish estimates"
         )
@@ -332,7 +341,7 @@ class UnscentedKalmanFilter:
         try:
             gain = np.linalg.solve(innovation, cross_cov.T).T
         except np.linalg.LinAlgError as error:
-            raise ValueError(
+            raise FilterDiverged(
                 "the innovation covariance is singular — the filter has diverged; "
                 f"refusing to publish estimates ({error})"
             ) from error
