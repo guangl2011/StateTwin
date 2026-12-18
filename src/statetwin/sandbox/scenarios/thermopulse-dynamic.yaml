@@ -1,0 +1,29 @@
+# The thermopulse-dynamic reference system (docs/SANDBOX.md section 5, I05-4).
+#
+# A reciprocating-engine genset (I05-2) and the PyBaMM LFP cell (I03-1)
+# share one electrical bus (I05-1) serving a GPU load. The bus is the
+# system's only power node: the engine's delivered power feeds the bus's
+# `p_generator` port through the one connection, the scenario's glue
+# states the battery's bus power and the demand, and the bus reports the
+# dispatch (`p_delivered`, `p_unmet`, `p_surplus`).
+#
+# Aliases: `generator` addresses the genset's inputs (`generator.p_load`)
+# and outputs (`generator.frequency_hz`, `generator.p_generator`,
+# `generator.exhaust_temperature_k`); `battery` the cell's inputs
+# (`battery.current`, `battery.ambient_temperature`) and outputs
+# (`battery.terminal_voltage`, `battery.surface_temperature`); `bus` the
+# dispatch ports and counters. The battery plant runs on the Prada2013
+# parameter set's defaults, the genset on its cited nameplate and stated
+# assumptions; a scenario may vary the stated-assumption parameters
+# through `params` here or `plant_variation` in the scenario.
+id: thermopulse-dynamic
+plants:
+  generator:
+    plant: reciprocating_engine
+  battery:
+    plant: battery
+  bus:
+    plant: electrical_bus
+connections:
+  - from: generator.p_generator
+    to: bus.p_generator

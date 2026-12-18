@@ -1,0 +1,10 @@
+# Regression mirror of dev/thermopulse-demand-peak (I05-4): a tenth of
+# the horizon with the demand peak moved inside it (at_s 180 s, a 300 ->
+# 600 kW step). Small and fast, for every-pull-request runs (SANDBOX.md
+# section 7).
+id: thermopulse-demand-peak-regression
+system: ../thermopulse-dynamic.yaml
+duration_s: 600
+step_s: 1.0
+load: {profile: demand_peak, base_w: 300000.0, peak_w: 600000.0, at_s: 180.0, peak_s: 300.0}
+battery_power: {profile: pulse, peak_w: 1.84, period_s: 120.0, pulse_s: 10.0}
