@@ -1,0 +1,16 @@
+# Demand-peak duty: a standing 300 kW GPU job with one 600 kW peak
+# (the I02-5 demand_peak profile) at t=1800 s — the merged system's
+# load-step case (I05-4).
+#
+# The 300->600 kW step is 30 % of the genset's 1000 ekW rating, inside
+# the datasheet's single-step load-acceptance contract for base loads up
+# to 67 % (33 % of rated; see the I05-2 plant's cited sources), so the
+# transient must stay inside the ISO 8528-5 G2 limits the acceptance
+# metrics state. The buffer duty is the same C/4 pulse train as the
+# baseline scenario.
+id: thermopulse-demand-peak
+system: ../thermopulse-dynamic.yaml
+duration_s: 3600
+step_s: 1.0
+load: {profile: demand_peak, base_w: 300000.0, peak_w: 600000.0, at_s: 1800.0, peak_s: 1800.0}
+battery_power: {profile: pulse, peak_w: 1.84, period_s: 120.0, pulse_s: 10.0}
