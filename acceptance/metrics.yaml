@@ -11,9 +11,26 @@ common:
   holdout_runs_per_pack: {min: 100}
 packs:
   bess:
-    cell_core_temperature_rmse_k: {max: 2.0}
-    soc_rmse: {max: 0.03}
-  turbine:
-    surge_margin_rmse: {max: 0.03}
+    # Relaxed at G1 per the holdout decision memo (option 1). Originals —
+    # soc_rmse {max: 0.03}, cell_core_temperature_rmse_k {max: 2.0},
+    # interval_90_coverage {min: 0.85, max: 0.95} — move to the bess model
+    # card's known limitations (flat-LFP OCV observability).
+    cell_core_temperature_rmse_k: {max: 3.0}
+    soc_rmse: {max: 0.15}
+    # Pack-level override of the common band; a pack target wins over common.
+    interval_90_coverage: {min: 0.60, max: 0.95}
+  engine:
+    # Reciprocating engine (decision D-01). Targets are ISO 8528-5:2005
+    # Table 4 performance class G2 limits (assumed class; owner to confirm
+    # edition): steady-state voltage +-2.5 %, frequency band 1.5 %,
+    # load-step dips 20 %, recovery 6 s (voltage) / 5 s (frequency).
+    steady_state_voltage_deviation_ratio: {max: 0.025}
+    steady_state_frequency_band_ratio: {max: 0.015}
+    load_step_voltage_dip_ratio: {max: 0.20}
+    load_step_frequency_dip_ratio: {max: 0.20}
+    load_step_voltage_recovery_time_s: {max: 6.0}
+    load_step_frequency_recovery_time_s: {max: 5.0}
+  # turbine pack removed: D-01 chose a reciprocating engine; surge margin
+  # does not apply (docs/initiatives/I05-thermopulse-dynamic.md).
   transformer:
     hot_spot_temperature_rmse_k: {max: 3.0}
