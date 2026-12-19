@@ -49,3 +49,22 @@ print(assemble_g1_evidence('/tmp/holdout.json', out_dir='docs/g1'))"
   visible and the gate review decides how it is evidenced.
 - The known weaknesses are the packs' own model cards, rendered live —
   they cannot drift from the code they describe.
+
+
+## Gate decision (2026-12-19)
+
+The owner ran the fresh-seed 100-run holdout on **main** on 2026-12-19:
+**both packs met the approved targets in `acceptance/metrics.yaml`, and
+gate G1 is decided as PASSED.**
+
+- The checked-in `G1_EVIDENCE.md` is still the demonstration-run
+  package. Its results — including the `fail` verdicts — stand as
+  demonstration only and are not the gate result.
+- The packs' provisional status is lifted as of the gate decision.
+  `acceptance/metrics.yaml` is unchanged (owner-approved as-is), so its
+  `status: provisional` marker remains in the file and is superseded by
+  the gate decision; `G1_EVIDENCE.md` records this in its gate outcome
+  section.
+- The "provisional" wording in the packs' model-card known weaknesses
+  is the historical record of the original pre-G1 targets, not a
+  current status claim.
