@@ -1,0 +1,657 @@
+{
+  "components": {
+    "schemas": {
+      "Asset": {
+        "additionalProperties": false,
+        "properties": {
+          "asset_id": {
+            "title": "Asset Id",
+            "type": "string"
+          },
+          "bindings": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Bindings",
+            "type": "object"
+          },
+          "device_type": {
+            "title": "Device Type",
+            "type": "string"
+          },
+          "nameplate": {
+            "additionalProperties": true,
+            "title": "Nameplate",
+            "type": "object"
+          },
+          "twinpack": {
+            "title": "Twinpack",
+            "type": "string"
+          }
+        },
+        "required": [
+          "asset_id",
+          "device_type",
+          "nameplate",
+          "twinpack",
+          "bindings"
+        ],
+        "title": "Asset",
+        "type": "object"
+      },
+      "DataWindow": {
+        "additionalProperties": false,
+        "description": "The time span of data an output was computed from.",
+        "properties": {
+          "end": {
+            "format": "date-time",
+            "title": "End",
+            "type": "string"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "DataWindow",
+        "type": "object"
+      },
+      "Estimate": {
+        "additionalProperties": false,
+        "properties": {
+          "asset_id": {
+            "title": "Asset Id",
+            "type": "string"
+          },
+          "data_window": {
+            "$ref": "#/components/schemas/DataWindow"
+          },
+          "evidence_level": {
+            "$ref": "#/components/schemas/EvidenceLevel"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "interval_90": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Interval"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "model_version": {
+            "title": "Model Version",
+            "type": "string"
+          },
+          "reason": {
+            "default": "",
+            "title": "Reason",
+            "type": "string"
+          },
+          "timestamp": {
+            "format": "date-time",
+            "title": "Timestamp",
+            "type": "string"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "validity": {
+            "$ref": "#/components/schemas/Validity"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Value"
+          },
+          "variable": {
+            "title": "Variable",
+            "type": "string"
+          }
+        },
+        "required": [
+          "asset_id",
+          "variable",
+          "unit",
+          "validity",
+          "timestamp",
+          "expires_at",
+          "model_version",
+          "evidence_level",
+          "data_window"
+        ],
+        "title": "Estimate",
+        "type": "object"
+      },
+      "Event": {
+        "additionalProperties": false,
+        "properties": {
+          "asset_id": {
+            "title": "Asset Id",
+            "type": "string"
+          },
+          "evidence": {
+            "additionalProperties": true,
+            "title": "Evidence",
+            "type": "object"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/EventKind"
+          },
+          "severity": {
+            "title": "Severity",
+            "type": "string"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "asset_id",
+          "kind",
+          "severity",
+          "started_at",
+          "evidence"
+        ],
+        "title": "Event",
+        "type": "object"
+      },
+      "EventKind": {
+        "enum": [
+          "limit_warning",
+          "sensor_fault",
+          "drift",
+          "abstain"
+        ],
+        "title": "EventKind",
+        "type": "string"
+      },
+      "EvidenceLevel": {
+        "enum": [
+          "E1",
+          "E2",
+          "E3",
+          "E4",
+          "E5"
+        ],
+        "title": "EvidenceLevel",
+        "type": "string"
+      },
+      "Forecast": {
+        "additionalProperties": false,
+        "properties": {
+          "asset_id": {
+            "title": "Asset Id",
+            "type": "string"
+          },
+          "assumed_load": {
+            "title": "Assumed Load",
+            "type": "string"
+          },
+          "data_window": {
+            "$ref": "#/components/schemas/DataWindow"
+          },
+          "evidence_level": {
+            "$ref": "#/components/schemas/EvidenceLevel"
+          },
+          "lower_90": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Lower 90",
+            "type": "array"
+          },
+          "model_version": {
+            "title": "Model Version",
+            "type": "string"
+          },
+          "times": {
+            "items": {
+              "format": "date-time",
+              "type": "string"
+            },
+            "title": "Times",
+            "type": "array"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "upper_90": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Upper 90",
+            "type": "array"
+          },
+          "validity": {
+            "$ref": "#/components/schemas/Validity"
+          },
+          "values": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Values",
+            "type": "array"
+          },
+          "variable": {
+            "title": "Variable",
+            "type": "string"
+          }
+        },
+        "required": [
+          "asset_id",
+          "variable",
+          "unit",
+          "times",
+          "values",
+          "lower_90",
+          "upper_90",
+          "assumed_load",
+          "validity",
+          "model_version",
+          "evidence_level",
+          "data_window"
+        ],
+        "title": "Forecast",
+        "type": "object"
+      },
+      "Interval": {
+        "additionalProperties": false,
+        "description": "A closed numeric interval; lower must not exceed upper.",
+        "properties": {
+          "lower": {
+            "title": "Lower",
+            "type": "number"
+          },
+          "upper": {
+            "title": "Upper",
+            "type": "number"
+          }
+        },
+        "required": [
+          "lower",
+          "upper"
+        ],
+        "title": "Interval",
+        "type": "object"
+      },
+      "Margin": {
+        "additionalProperties": false,
+        "properties": {
+          "asset_id": {
+            "title": "Asset Id",
+            "type": "string"
+          },
+          "assumed_load": {
+            "title": "Assumed Load",
+            "type": "string"
+          },
+          "data_window": {
+            "$ref": "#/components/schemas/DataWindow"
+          },
+          "evidence_level": {
+            "$ref": "#/components/schemas/EvidenceLevel"
+          },
+          "headroom": {
+            "title": "Headroom",
+            "type": "number"
+          },
+          "limit_name": {
+            "title": "Limit Name",
+            "type": "string"
+          },
+          "limit_source": {
+            "title": "Limit Source",
+            "type": "string"
+          },
+          "limit_value": {
+            "title": "Limit Value",
+            "type": "number"
+          },
+          "model_version": {
+            "title": "Model Version",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "time_to_limit_p10": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Time To Limit P10"
+          },
+          "time_to_limit_p50": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Time To Limit P50"
+          }
+        },
+        "required": [
+          "asset_id",
+          "limit_name",
+          "limit_value",
+          "limit_source",
+          "headroom",
+          "status",
+          "assumed_load",
+          "model_version",
+          "evidence_level",
+          "data_window"
+        ],
+        "title": "Margin",
+        "type": "object"
+      },
+      "PackInfo": {
+        "additionalProperties": false,
+        "description": "Identity and evidence level of a TwinPack (pack.yaml).",
+        "properties": {
+          "device_type": {
+            "title": "Device Type",
+            "type": "string"
+          },
+          "evidence_level": {
+            "$ref": "#/components/schemas/EvidenceLevel"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "version",
+          "device_type",
+          "evidence_level"
+        ],
+        "title": "PackInfo",
+        "type": "object"
+      },
+      "Validity": {
+        "enum": [
+          "in_domain",
+          "extrapolated",
+          "abstain"
+        ],
+        "title": "Validity",
+        "type": "string"
+      }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "description": "The token is set server-side in the STATETWIN_AUTH_TOKEN environment variable and is never stored in the repository.",
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "description": "Read-only HTTP service over the twin's results (spec 5.6): what assets exist, what the twin estimates and forecasts for each, how far each is from its limits, what happened, and which models produced it. There are no write operations. When authentication is configured (a token in the STATETWIN_AUTH_TOKEN environment variable), every request needs `Authorization: Bearer <token>`; a server bound to the local machine may run without it.",
+    "title": "StateTwin service",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/v1/assets": {
+      "get": {
+        "description": "The assets the twin knows: identity, device type, nameplate data and the TwinPack binding that models them.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Asset"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "The current contents of the store for this read."
+          },
+          "401": {
+            "description": "Unauthorized. The request carried no credential, a malformed one, or a wrong token; which of the three failed is not disclosed."
+          },
+          "405": {
+            "description": "Method not allowed. The service is read-only: only GET is accepted on a known path, and the response names it in `Allow`."
+          },
+          "500": {
+            "description": "Internal error. Store internals are never echoed into a response."
+          }
+        },
+        "summary": "List assets"
+      }
+    },
+    "/v1/assets/{asset_id}/estimates": {
+      "get": {
+        "description": "The current state estimate for each variable of the asset: value, 90% interval, validity and expiry time. When a data source stops, an expired or stale estimate is re-published as `abstain` \u2014 no value, a stated reason \u2014 never an old number served as current.",
+        "parameters": [
+          {
+            "description": "The asset identifier used by the source system.",
+            "in": "path",
+            "name": "asset_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Estimate"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "The current contents of the store for this read."
+          },
+          "401": {
+            "description": "Unauthorized. The request carried no credential, a malformed one, or a wrong token; which of the three failed is not disclosed."
+          },
+          "405": {
+            "description": "Method not allowed. The service is read-only: only GET is accepted on a known path, and the response names it in `Allow`."
+          },
+          "500": {
+            "description": "Internal error. Store internals are never echoed into a response."
+          }
+        },
+        "summary": "List estimates for an asset"
+      }
+    },
+    "/v1/assets/{asset_id}/forecasts": {
+      "get": {
+        "description": "Forecast trajectories per variable under a stated assumed load, with 90% bounds. If the asset's newest data is older than the allowed age, the forecast comes back as an abstaining empty series, not an old trajectory.",
+        "parameters": [
+          {
+            "description": "The asset identifier used by the source system.",
+            "in": "path",
+            "name": "asset_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Forecast"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "The current contents of the store for this read."
+          },
+          "401": {
+            "description": "Unauthorized. The request carried no credential, a malformed one, or a wrong token; which of the three failed is not disclosed."
+          },
+          "405": {
+            "description": "Method not allowed. The service is read-only: only GET is accepted on a known path, and the response names it in `Allow`."
+          },
+          "500": {
+            "description": "Internal error. Store internals are never echoed into a response."
+          }
+        },
+        "summary": "List forecasts for an asset"
+      }
+    },
+    "/v1/assets/{asset_id}/margins": {
+      "get": {
+        "description": "Headroom to the nearest limit per variable, at the unfavourable end of the 90% range. When the estimate behind a margin abstains or expires, the margin does not appear in the response at all \u2014 an old headroom must never look current.",
+        "parameters": [
+          {
+            "description": "The asset identifier used by the source system.",
+            "in": "path",
+            "name": "asset_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Margin"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "The current contents of the store for this read."
+          },
+          "401": {
+            "description": "Unauthorized. The request carried no credential, a malformed one, or a wrong token; which of the three failed is not disclosed."
+          },
+          "405": {
+            "description": "Method not allowed. The service is read-only: only GET is accepted on a known path, and the response names it in `Allow`."
+          },
+          "500": {
+            "description": "Internal error. Store internals are never echoed into a response."
+          }
+        },
+        "summary": "List margins for an asset"
+      }
+    },
+    "/v1/events": {
+      "get": {
+        "description": "Contract events across assets. While a data source is stalled, the list also reports the fault \u2014 one abstain event per affected asset and error events for failed reads; when fresh data returns, the reports disappear. Fault details name only exception types, never messages, which can carry credentials.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Event"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "The current contents of the store for this read."
+          },
+          "401": {
+            "description": "Unauthorized. The request carried no credential, a malformed one, or a wrong token; which of the three failed is not disclosed."
+          },
+          "405": {
+            "description": "Method not allowed. The service is read-only: only GET is accepted on a known path, and the response names it in `Allow`."
+          },
+          "500": {
+            "description": "Internal error. Store internals are never echoed into a response."
+          }
+        },
+        "summary": "List events"
+      }
+    },
+    "/v1/models": {
+      "get": {
+        "description": "The TwinPacks behind the results: model identity and version and evidence level, so every number traces to the model that produced it.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PackInfo"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "The current contents of the store for this read."
+          },
+          "401": {
+            "description": "Unauthorized. The request carried no credential, a malformed one, or a wrong token; which of the three failed is not disclosed."
+          },
+          "405": {
+            "description": "Method not allowed. The service is read-only: only GET is accepted on a known path, and the response names it in `Allow`."
+          },
+          "500": {
+            "description": "Internal error. Store internals are never echoed into a response."
+          }
+        },
+        "summary": "List models"
+      }
+    }
+  },
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ]
+}

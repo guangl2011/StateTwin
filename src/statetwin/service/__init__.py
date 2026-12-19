@@ -10,6 +10,7 @@ from statetwin.service.app import (
 )
 from statetwin.service.config import AUTH_TOKEN_ENV, ServiceConfig, from_env
 from statetwin.service.freshness import StallGuard
+from statetwin.service.openapi import build_openapi
 
 __all__ = [
     "AUTH_TOKEN_ENV",
@@ -19,6 +20,7 @@ __all__ = [
     "StallGuard",
     "TwinHTTPServer",
     "TwinStore",
+    "build_openapi",
     "from_env",
     "list_routes",
     "serve",
