@@ -1,0 +1,52 @@
+# The powerhubx-flex reference system (docs/SANDBOX.md section 5, I07-5).
+#
+# The grid as the primary source, the I07-1 transformer stepping down to
+# the site, the I07-3 power module as the converter stage's switch, the
+# I03-1 PyBaMM LFP cell as the buffer, and one electrical bus (I05-1)
+# serving a GPU load.
+#
+# Aliases: `grid_source` addresses the primary supply (`grid_source.p_load`,
+# `grid_source.p_delivered`); `transformer` the load factor input
+# (`transformer.load_factor`) and the thermal outputs
+# (`transformer.top_oil_temperature`, `transformer.hot_spot_temperature`);
+# `power_module` the converter duty inputs (`power_module.collector_current`,
+# `power_module.duty_cycle`, `power_module.heatsink_temperature`) and its
+# observable outputs (`power_module.case_temperature`,
+# `power_module.collector_current`, `power_module.dc_link_voltage`,
+# `power_module.switching_frequency`); `battery` the cell's inputs
+# (`battery.current`, `battery.ambient_temperature`) and outputs
+# (`battery.terminal_voltage`, `battery.surface_temperature`); `bus` the
+# dispatch ports and counters.
+#
+# One electrical connection: the grid's delivery feeds the bus's
+# `p_generator` port. The transformer and the power module take their
+# operating point from the scenario's glue as external inputs — the glue
+# convention is the demand net of the battery's power, in per unit of the
+# job's peak, which becomes the transformer's load factor and the module's
+# collector current and duty cycle. Their thermal states ride along; they
+# do not feed back into the electrical dispatch (the graph must stay
+# acyclic). One simulated IGBT switch carries ~900 W at its rated point
+# while the site bus carries hundreds of kilowatts, so the module's
+# electrical loss does not appear on the bus — it is the converter
+# stage's thermal reality, not a bus participant.
+#
+# The battery plant runs on the Prada2013 parameter set's defaults, the
+# transformer on its IEC 60076-7 worked-example parameters, the power
+# module on its cited FF450R12ME4 datasheet values; a scenario may vary
+# the stated-assumption parameters through `params` here or
+# `plant_variation` in the scenario.
+id: powerhubx-flex
+plants:
+  grid_source:
+    plant: grid_source
+  transformer:
+    plant: transformer
+  power_module:
+    plant: power_module
+  battery:
+    plant: battery
+  bus:
+    plant: electrical_bus
+connections:
+  - from: grid_source.p_delivered
+    to: bus.p_generator

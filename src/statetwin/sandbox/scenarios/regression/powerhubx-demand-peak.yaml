@@ -1,0 +1,9 @@
+# Regression mirror of dev/powerhubx-demand-peak (I07-5): a tenth of the
+# horizon, the same standing 100 kW load and 300 kW peak at t=180. Small
+# and fast, for every-pull-request runs (SANDBOX.md section 7).
+id: powerhubx-demand-peak-regression
+system: ../powerhubx-flex.yaml
+duration_s: 600
+step_s: 1.0
+load: {profile: demand_peak, base_w: 100000.0, peak_w: 300000.0, at_s: 180.0, peak_s: 50.0}
+battery_power: {profile: pulse, peak_w: 1.84, period_s: 120.0, pulse_s: 10.0}

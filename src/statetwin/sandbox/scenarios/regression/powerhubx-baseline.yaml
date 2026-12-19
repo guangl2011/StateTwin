@@ -1,0 +1,9 @@
+# Regression mirror of dev/powerhubx-baseline (I07-5): a tenth of the
+# horizon, the same 300 kW job and C/4 buffer pulse train. Small and fast,
+# for every-pull-request runs (SANDBOX.md section 7).
+id: powerhubx-baseline-regression
+system: ../powerhubx-flex.yaml
+duration_s: 600
+step_s: 1.0
+load: {profile: job, peak_w: 300000.0, start_s: 0.0, stop_s: 600.0}
+battery_power: {profile: pulse, peak_w: 1.84, period_s: 120.0, pulse_s: 10.0}

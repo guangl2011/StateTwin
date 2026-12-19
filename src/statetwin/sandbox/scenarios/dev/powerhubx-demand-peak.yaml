@@ -1,0 +1,12 @@
+# Demand peak: a standing 100 kW site load with a 300 kW training peak
+# for 50 s at t=1800 (I07-5). The demand-peak shape of the scenario
+# library, over the powerhubx-flex system: the transformer's hot spot and
+# the converter stage's case temperature both climb with the step and
+# fall back after it — direction-of-effects evidence for the two thermal
+# plants, over one merged run.
+id: powerhubx-demand-peak
+system: ../powerhubx-flex.yaml
+duration_s: 3600
+step_s: 1.0
+load: {profile: demand_peak, base_w: 100000.0, peak_w: 300000.0, at_s: 1800.0, peak_s: 50.0}
+battery_power: {profile: pulse, peak_w: 1.84, period_s: 120.0, pulse_s: 10.0}
