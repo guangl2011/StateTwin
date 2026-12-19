@@ -1,0 +1,14 @@
+# Declaration of record for the transformer estimator pack (REQ-PCK-04, I07-2).
+name: transformer-estimator
+version: 0.1.0
+device_type: transformer
+evidence_level: E1
+domain:
+  # Per-unit load (load divided by rated load): 0 to 2.0, the range the
+  # IEEE C57.91 exponential form is stated for and the pack is tested over.
+  load_per_unit:
+    min: 0.0
+    max: 2.0
+  ambient_temperature:
+    min: 233.15
+    max: 323.15
