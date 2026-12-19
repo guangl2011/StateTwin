@@ -9,6 +9,7 @@ from statetwin.sandbox.plants import (  # noqa: F401 - registers plants
     heated_mass,
     power_module,
     recip_engine,
+    transformer,
 )
 from statetwin.sandbox.plants.base import Plant
 from statetwin.sandbox.plants.electrical_bus import ElectricalBusPlant
@@ -21,6 +22,7 @@ from statetwin.sandbox.plants.registry import (
     known_plants,
     register,
 )
+from statetwin.sandbox.plants.transformer import TransformerPlant
 
 # The battery plant needs PyBaMM, the optional [sandbox] extra: importing
 # it unconditionally would break every environment without it. Checking
@@ -38,6 +40,7 @@ __all__ = [
     "HeatedMassPlant",
     "PowerModulePlant",
     "ReciprocatingEnginePlant",
+    "TransformerPlant",
     "Plant",
     "UnknownPlantError",
     "create_plant",
