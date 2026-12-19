@@ -87,6 +87,8 @@ def _heater_wiring(heated_mass_pack) -> HoldoutWiring:
         truth_for_variable={"surface_temperature": "core_temperature"},
         variable_units={"surface_temperature": "K"},
         metric_aliases={},
+        # The heater's filter state is already in the published unit.
+        estimate_scale={"surface_temperature": 1.0},
     )
 
 

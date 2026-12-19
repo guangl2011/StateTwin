@@ -1,6 +1,6 @@
 """The holdout evaluation command (I04-11, REQ-ENG-02 scoring).
 
-    python -m statetwin.evaluation.holdout --packs bess --runs 100 \
+    python -m statetwin.evaluation.holdout --packs all --runs 100 \
         --out .factory/holdout.json
 
 Gate tooling per SANDBOX.md section 7: the secret ``HOLDOUT_SEED`` expands
@@ -17,10 +17,10 @@ Stated limits (the same honesty the harness carries):
   scenario layer and reach the engine through recorded frames, not here.
   ``measurement_std`` in the wiring is the sensors' published noise, so the
   filter's uncertainty model is the declared one.
-- Loads, weather and starting conditions are sampled; the battery plant
-  publishes no plant-parameter variation distributions or fault catalogue
-  yet (SANDBOX.md section 6's example is illustrative), so the generator
-  samples none — extending it is reviewed against section 7.
+- Loads, weather and starting conditions are sampled; neither wired plant
+  publishes plant-parameter variation distributions or a fault catalogue
+  yet (SANDBOX.md section 6's example is illustrative), so the samplers
+  draw none — extending them is reviewed against section 7.
 - One pack per run set: the wiring pairs one pack with one plant.
 
 A wiring is deliberately explicit about everything that joins a pack to a
@@ -145,8 +145,9 @@ SampleScenarios = Callable[[int, int], list[HoldoutScenario]]
 class Prior:
     """A wide, stated prior for a state the pack's ``initial_state`` cannot give.
 
-    ``mean=None`` centres the prior on the first surface measurement — the one
-    quantity every pack start actually senses.
+    ``mean=None`` centres the prior on a first-frame measurement: the
+    wiring's ``prior_sensor`` names which sensor (default the surface
+    temperature — the one quantity every pack start actually senses).
     """
 
     std: float
@@ -177,6 +178,30 @@ class HoldoutWiring:
     truth_for_variable: Mapping[str, str]
     variable_units: Mapping[str, str]
     metric_aliases: Mapping[str, str] = field(default_factory=dict)
+    # Published-value scaling, per scored variable: the filter state's unit
+    # to the published variable's unit. The engine's speed state is rad/s
+    # while the published variable is a ratio to rated; the wiring states
+    # the one conversion instead of the runner guessing it.
+    estimate_scale: Mapping[str, float] = field(default_factory=dict)
+    # Sensor name -> the plant output key that sensor reads. Identity when
+    # the plant's output names match the pack's observable names (bess);
+    # the genset plant publishes frequency_hz, not shaft_speed_ratio.
+    plant_output_for_sensor: Mapping[str, str] = field(default_factory=dict)
+    # Scenario inputs (keyed by plant port) -> the pack's domain inputs.
+    # None means identity: the bess scenario inputs are already domain-keyed.
+    # The engine's glue feeds the pack the datasheet's load-to-fuel points
+    # because the plant's governor, not the scenario, decides the fuel.
+    pack_inputs: Callable[[Mapping[str, float]], dict[str, float]] | None = None
+    # Sensor scale, per sensor name: the plant output's unit to the sensor's
+    # published unit. The genset plant publishes frequency_hz while the
+    # pack's speed sensor is a ratio to rated; the wiring states the one
+    # conversion. Names absent here read the plant output unchanged (bess).
+    sensor_scale: Mapping[str, float] = field(default_factory=dict)
+    # The measurement a mean=None prior centres on, per prior state. The
+    # default is the surface temperature — the one quantity every pack
+    # start actually senses (the Prior docstring's original rule); the
+    # engine's priors centre on its own sensors instead.
+    prior_sensor: Mapping[str, str] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         for mapping_name, mapping in (
@@ -187,6 +212,11 @@ class HoldoutWiring:
             missing = set(self.scored_variables) - set(mapping)
             if missing:
                 raise HoldoutError(f"wiring '{self.name}': {mapping_name} lacks {sorted(missing)}")
+        missing_scale = set(self.scored_variables) - set(self.estimate_scale)
+        if missing_scale:
+            raise HoldoutError(
+                f"wiring '{self.name}': estimate_scale lacks {sorted(missing_scale)}"
+            )
 
 
 # --- The bess wiring ---------------------------------------------------------
@@ -318,10 +348,182 @@ def bess_wiring() -> HoldoutWiring:
         # names the bound cell_core_temperature_rmse_k. The alias is wiring —
         # the bound itself lives only in the yaml.
         metric_aliases={"cell_core_temperature_max_rmse_k": "cell_core_temperature_rmse_k"},
+        # The bess filter states are already in the published units.
+        estimate_scale={
+            "surface_temperature": 1.0,
+            "soc": 1.0,
+            "cell_core_temperature_max": 1.0,
+        },
     )
 
 
-_WIRINGS: Mapping[str, HoldoutWiring] = {"bess": bess_wiring()}
+# --- The engine wiring -------------------------------------------------------
+#
+# Sampled ranges: the published ranges the holdout set draws from. They are
+# scenario-set choices, stated here and reviewed against SANDBOX.md section 7 —
+# not physical parameters, and not acceptance targets.
+
+# Load: the middle of the genset's load range. The plant rejects negative
+# loads and the pack's domain ends at rated power; the datasheet's own
+# points stop at 100 %, so the sampled band is 10-90 % of rated.
+_ENGINE_RATED_POWER_W = 1.0e6  # nameplate: EM0777-01, shared with the pack
+_ENGINE_LOAD_FRACTION = (0.1, 0.9)
+# Weather: the pack's tested ambient range (233.15-323.15 K); the genset
+# plant takes ambient as a constructor setting, held constant per run.
+_ENGINE_AMBIENT_K = 298.15  # the datasheet's reference ambient class
+_ENGINE_SEGMENTS = 8
+_ENGINE_DURATION_S = 1800.0
+_ENGINE_STEP_S = 1.0
+
+
+def sample_engine_scenarios(seed: int, runs: int) -> list[HoldoutScenario]:
+    """Expand the holdout seed into `runs` genset scenarios.
+
+    Spawned seed streams are prefix-stable, as in the bess sampler: scenario
+    k is the same whether the gate asks for 10 runs or 100.
+    """
+    if runs < 1:
+        raise HoldoutError(f"a holdout needs at least one run, got {runs}")
+    children = np.random.SeedSequence(entropy=seed).spawn(runs)
+    scenarios = []
+    for index, child in enumerate(children):
+        rng = np.random.default_rng(child)
+        bounds = np.linspace(0.0, _ENGINE_DURATION_S, _ENGINE_SEGMENTS + 1)
+        segments = tuple(
+            (
+                float(bounds[k]),
+                float(bounds[k + 1]),
+                float(rng.uniform(*_ENGINE_LOAD_FRACTION)) * _ENGINE_RATED_POWER_W,
+            )
+            for k in range(_ENGINE_SEGMENTS)
+        )
+        scenarios.append(
+            HoldoutScenario(
+                index=index,
+                run_seed=int(child.generate_state(1, np.uint32)[0]),
+                # The genset plant publishes no variation distributions
+                # (module docstring): the scenario draws nothing.
+                plant_params={},
+                inputs={
+                    # The plant's load port, in W.
+                    "p_load": InputSeries(segments=segments),
+                    "ambient_temperature": InputSeries(constant=_ENGINE_AMBIENT_K),
+                },
+                duration_s=_ENGINE_DURATION_S,
+                step_s=_ENGINE_STEP_S,
+            )
+        )
+    return scenarios
+
+
+def _datasheet_fuel_w(load_w: float) -> float:
+    """Fuel power the EM0777-01 datasheet points assign to a genset load.
+
+    The same four cited points the I05-4 reference-system glue uses: the
+    governor, not the scenario, decides the plant's actual fuel, so the
+    estimator's fuel input is the datasheet's steady-state figure for the
+    commanded load. The plant's own fuel differs by its stated friction
+    assumption — that mismatch is model mismatch the filter absorbs (the
+    shaft speed is a direct sensor).
+    """
+    load_fractions = (0.0, 0.25, 0.50, 0.75, 1.00)
+    fuel_l_per_h = (0.0, 74.0, 126.7, 183.0, 249.0)
+    fuel_power_w = tuple(litres * 0.850 * 42.780e6 / 3600.0 for litres in fuel_l_per_h)
+    return float(np.interp(load_w / _ENGINE_RATED_POWER_W, load_fractions, fuel_power_w))
+
+
+def engine_wiring() -> HoldoutWiring:
+    """The generator wiring: the shipped pack against the genset plant.
+
+    Stated choices (reviewed against SANDBOX.md section 7):
+
+    - The scenario drives the plant's load port; the pack's fuel input is
+      the datasheet's steady-state figure for that load (`pack_inputs`
+      below), because the plant's governor — not the scenario — decides
+      the fuel. The plant's actual fuel differs by its stated friction
+      assumption; that mismatch is model mismatch the filter absorbs.
+    - measurement_std reuses the pack's own stated speed-sensor band
+      (1 % of rated, initial_state) and the I05-4 glue's assumed 1 K
+      thermocouple noise.
+    - process_std is the per-step model-mismatch allowance, the I05-4
+      glue's stated values: the speed state carries the governor's
+      unmodelled action, the thermal states the exhaust-shape slack.
+    - Priors: the pack's initial_state honestly starts nothing under the
+      filter-state names (it publishes the measured speed ratio and the
+      lagged thermocouple reading); the wiring adds wide, stated priors
+      for all four states, centred on the first frame's sensors where one
+      exists.
+    """
+    from statetwin.twinpacks.gen import GeneratorEstimatorPack
+
+    def pack_factory() -> GeneratorEstimatorPack:
+        return GeneratorEstimatorPack()
+
+    def pack_inputs(scenario_inputs: Mapping[str, float]) -> dict[str, float]:
+        return {
+            "fuel_power": _datasheet_fuel_w(scenario_inputs["p_load"]),
+            "load_power": scenario_inputs["p_load"],
+            "ambient_temperature": scenario_inputs["ambient_temperature"],
+        }
+
+    return HoldoutWiring(
+        name="engine",
+        pack_factory=pack_factory,
+        plant_name="reciprocating_engine",
+        sample_scenarios=sample_engine_scenarios,
+        filter_settings=FilterSettings(
+            process_std={"omega": 1.0, "pr_im": 0.2, "T_exh": 5.0, "T_sens": 1.0},
+            measurement_std={"shaft_speed_ratio": 0.01, "exhaust_temperature": 1.0},
+        ),
+        # The pack's documented state layout: x = [omega, pr_im, T_exh, T_sens].
+        state_names=("omega", "pr_im", "T_exh", "T_sens"),
+        priors={
+            "omega": Prior(std=1.0),  # centres on the speed sensor (rad/s)
+            "pr_im": Prior(mean=1.0, std=0.3),  # wide: no boost sensor
+            "T_exh": Prior(std=25.0),  # centres on the thermocouple
+            "T_sens": Prior(std=1.0),  # centres on the thermocouple
+        },
+        sensor_channels=(0, 2),
+        scored_variables=("shaft_speed_ratio", "exhaust_temperature"),
+        state_for_variable={
+            "shaft_speed_ratio": "omega",
+            "exhaust_temperature": "T_exh",
+        },
+        truth_for_variable={
+            "shaft_speed_ratio": "speed_pu",
+            "exhaust_temperature": "exhaust_temperature_k",
+        },
+        variable_units={
+            "shaft_speed_ratio": "1",
+            "exhaust_temperature": "K",
+        },
+        # The speed state is rad/s; the published variable is a ratio to
+        # rated. The wiring states the one conversion; the exhaust state
+        # is already in kelvin.
+        estimate_scale={
+            "shaft_speed_ratio": 1.0 / 1500.0 / (2.0 * np.pi / 60.0),
+            "exhaust_temperature": 1.0,
+        },
+        # The genset plant publishes frequency_hz, not shaft_speed_ratio.
+        plant_output_for_sensor={
+            "shaft_speed_ratio": "frequency_hz",
+            "exhaust_temperature": "exhaust_temperature_k",
+        },
+        # The plant's speed sensor is a frequency; the pack's is a ratio to
+        # rated (50 Hz synchronous). The wiring states the one conversion.
+        sensor_scale={"shaft_speed_ratio": 1.0 / 50.0},
+        # The speed prior centres on the speed sensor; the thermal priors
+        # on the thermocouple. The engine has no surface sensor.
+        prior_sensor={
+            "omega": "shaft_speed_ratio",
+            "T_exh": "exhaust_temperature",
+            "T_sens": "exhaust_temperature",
+        },
+        pack_inputs=pack_inputs,
+    )
+
+
+_WIRINGS: Mapping[str, HoldoutWiring] = {"bess": bess_wiring(), "engine": engine_wiring()}
 
 
 # --- Running one pack ---------------------------------------------------------
@@ -341,9 +543,6 @@ def _initial_distribution(
     base = pack.initial_state(frame)
     given_mean = dict(zip(base.names, (float(value) for value in base.mean), strict=False))
     given_std = dict(zip(base.names, (float(value) for value in base.std), strict=False))
-    surface = next(
-        (m.value for m in frame.measurements if m.variable == "surface_temperature"), None
-    )
     names: list[str] = []
     means: list[float] = []
     stds: list[float] = []
@@ -358,11 +557,31 @@ def _initial_distribution(
                     f"wiring '{wiring.name}': the pack starts no '{state_name}' state and "
                     "the wiring states no prior for it"
                 )
-            mean = prior.mean if prior.mean is not None else surface
+            sensor_name = wiring.prior_sensor.get(state_name, "surface_temperature")
+            sensor_value = next(
+                (m.value for m in frame.measurements if m.variable == sensor_name), None
+            )
+            # Centre in the state's unit: a sensor published in a different
+            # unit (the speed ratio vs the rad/s state) is divided by the
+            # scored variable's estimate_scale, the same conversion the
+            # published estimate applies in reverse.
+            scale = next(
+                (
+                    wiring.estimate_scale[variable]
+                    for variable, state in wiring.state_for_variable.items()
+                    if state == state_name
+                ),
+                1.0,
+            )
+            mean = (
+                prior.mean
+                if prior.mean is not None
+                else (sensor_value / scale if sensor_value is not None else None)
+            )
             if mean is None:
                 raise HoldoutError(
                     f"wiring '{wiring.name}': the prior for '{state_name}' centres on the "
-                    "surface measurement, but the first frame has none"
+                    f"'{sensor_name}' measurement, but the first frame has none"
                 )
             means.append(float(mean))
             stds.append(prior.std)
@@ -440,7 +659,8 @@ def _run_scenario(
             Measurement(
                 asset_id="holdout",
                 variable=name,
-                value=float(result.outputs[0][name]),
+                value=float(result.outputs[0][wiring.plant_output_for_sensor.get(name, name)])
+                * wiring.sensor_scale.get(name, 1.0),
                 unit=wiring.variable_units[name],
                 measured_at=_EPOCH,
                 received_at=_EPOCH,
@@ -467,9 +687,15 @@ def _run_scenario(
         timestamp = _EPOCH + timedelta(seconds=t_s)
         window = DataWindow(start=_EPOCH + timedelta(seconds=result.times[0]), end=timestamp)
         values = {name: series.at(t_s) for name, series in scenario.inputs.items()}
-        u_vector = np.array([values[name] for name in input_names], dtype=float)
+        pack_u = wiring.pack_inputs(values) if wiring.pack_inputs else values
+        u_vector = np.array([pack_u[name] for name in input_names], dtype=float)
         sensor_values = np.array(
-            [float(result.outputs[i][name]) for name in sensor_names], dtype=float
+            [
+                float(result.outputs[i][wiring.plant_output_for_sensor.get(name, name)])
+                * wiring.sensor_scale.get(name, 1.0)
+                for name in sensor_names
+            ],
+            dtype=float,
         )
         distribution, verdict = guarded_step(
             filt,
@@ -477,9 +703,9 @@ def _run_scenario(
             dt=scenario.step_s,
             measurement=sensor_values,
             policy=policy,
-            inputs=values,
+            inputs=pack_u,
         )
-        if any(not domain.input_ranges[name].contains(values[name]) for name in input_names):
+        if any(not domain.input_ranges[name].contains(pack_u[name]) for name in input_names):
             out_of_domain_steps += 1
             if verdict.validity is not Validity.IN_DOMAIN:
                 out_of_domain_flagged += 1
@@ -496,8 +722,8 @@ def _run_scenario(
                 pairs.append(SamplePair(variable=variable, truth=truth, estimate=None))
                 continue
             index = distribution.names.index(wiring.state_for_variable[variable])
-            mean = float(distribution.mean[index])
-            std = float(distribution.std[index])
+            mean = float(distribution.mean[index]) * wiring.estimate_scale[variable]
+            std = float(distribution.std[index]) * wiring.estimate_scale[variable]
             estimate = Estimate(
                 asset_id="holdout",
                 variable=variable,

@@ -95,3 +95,20 @@ def test_the_card_lists_known_limitations_and_disclaims_real_world_accuracy(card
     assert len(card.known_limitations) >= 3
     assert any("governor" in k.title.lower() for k in card.known_limitations)
     assert any("real" in claim.lower() for claim in card.does_not_claim)
+
+
+@pytest.mark.req("REQ-PCK-06")
+def test_card_records_how_the_engine_targets_score(card):
+    """The ISO 8528-5 rows score unmeasured, and the card says why.
+
+    The owner-applied engine targets are plant-class limits (D-01); the
+    pack has no governor or AVR model, so the holdout reports them
+    unmeasured. The card states that reading so the gate review gets it
+    from the pack, not from archaeology.
+    """
+    titles = " ".join(k.title.lower() for k in card.known_limitations)
+    assert "iso 8528-5" in titles
+    limitation = next(k for k in card.known_limitations if "iso 8528-5" in k.title.lower())
+    assert "unmeasured" in limitation.detail
+    # The stale pre-targets framing is gone: the owner has applied targets.
+    assert not any("yet (d-05)" in k.title.lower() for k in card.known_limitations)
