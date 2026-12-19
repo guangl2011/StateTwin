@@ -170,15 +170,21 @@ def model_card(pack: GeneratorEstimatorPack) -> ModelCard:
             evidence="I05-3 sourced parameter table (p_im_rated, j, tau_tc)",
         ),
         KnownLimitation(
-            title="No engine targets in acceptance/metrics.yaml yet (D-05)",
+            title="The ISO 8528-5 targets measure the plant, not the estimator",
             detail=(
-                "The owner must add engine targets before this pack is "
-                "scored as passed on the holdout set; until then the pack is "
-                "built but not scored. The steady-state tolerance above is "
-                "the model card's own REQ-GEN-01 statement, not an accepted "
-                "metrics.yaml target."
+                "The owner-applied engine targets in acceptance/metrics.yaml "
+                "(steady-state voltage and frequency bands, load-step dips "
+                "and recoveries) are ISO 8528-5 class G2 limits on the "
+                "genset's electrical behaviour. The pack estimates shaft "
+                "speed, boost and exhaust temperature; it has no governor "
+                "or AVR model, so those rows score unmeasured on the "
+                "holdout set — neither a pass nor a miss, shown for the "
+                "gate review (REQ-EVL-03). The pack's own accuracy on the "
+                "holdout is judged by the common targets (coverage, "
+                "abstention, traceability) on its scored variables."
             ),
-            evidence="Spec section 8 decision D-05; I05 initiative note",
+            evidence="acceptance/metrics.yaml engine section (D-01, D-05); "
+            "I05-7 holdout wiring (evaluation/holdout.py)",
         ),
         KnownLimitation(
             title="Speed limits are ISO class bounds, not engine protection settings",

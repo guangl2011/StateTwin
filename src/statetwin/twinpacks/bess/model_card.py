@@ -198,6 +198,25 @@ def model_card(pack: BatteryEstimatorPack) -> ModelCard:
             ),
             evidence="I03-4 observability report (OBSERVABILITY.md), limits of this report",
         ),
+        KnownLimitation(
+            title="Original provisional holdout targets were missed and relaxed at G1",
+            detail=(
+                "The provisional targets the pack was first scored against "
+                "— SOC RMSE <= 0.03, cell core temperature RMSE <= 2.0 K, "
+                "and the 85-95 % coverage band — were missed on the holdout "
+                "set: flat-LFP OCV observability and equivalent-circuit "
+                "parameter mismatch, the narrow-wrong-range defect the spec "
+                "predicted for a single equivalent-circuit pack on LFP "
+                "chemistry. The owner relaxed the targets at gate G1 "
+                "(SOC RMSE <= 0.15, core temperature RMSE <= 3.0 K, "
+                "coverage 60-95 %, acceptance/metrics.yaml); the missed "
+                "originals are recorded here as the known gap, not tuned "
+                "away. Revisit if a better sensor set (impedance or "
+                "full-cell voltage) becomes available."
+            ),
+            evidence="G1 holdout targets decision memo (option 1, owner "
+            "approved); acceptance/metrics.yaml bess comment",
+        ),
     )
 
     return ModelCard(

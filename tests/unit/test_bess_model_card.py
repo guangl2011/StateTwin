@@ -135,6 +135,23 @@ def test_card_limitations_are_typed_entries_with_evidence(card):
 
 
 @pytest.mark.req("REQ-PCK-06")
+def test_card_records_the_g1_target_relaxation(card):
+    """The missed provisional targets are recorded as a known gap.
+
+    The owner relaxed the bess targets at G1 (acceptance/metrics.yaml
+    comment); the card carries the missed originals and why they were
+    missed, so the relaxation is visible history, not a silent edit.
+    """
+    titles = " ".join(limitation.title for limitation in card.known_limitations)
+    assert "relaxed" in titles.lower()
+    limitation = next(k for k in card.known_limitations if "relaxed" in k.title.lower())
+    # The missed originals, stated with their numbers.
+    assert "0.03" in limitation.detail and "2.0 K" in limitation.detail
+    assert "flat-LFP" in limitation.detail
+    assert limitation.evidence
+
+
+@pytest.mark.req("REQ-PCK-06")
 def test_card_states_what_the_pack_does_not_claim(card):
     """No ageing estimation; not proven on real equipment; E1, never real-world accuracy."""
     claims = " ".join(card.does_not_claim).lower()
