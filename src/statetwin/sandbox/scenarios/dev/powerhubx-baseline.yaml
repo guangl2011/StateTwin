@@ -1,0 +1,17 @@
+# Baseline duty: a 300 kW GPU training job for one simulated hour, with
+# the cell as the buffer (I07-5).
+#
+# The job profile holds 300 kW from t=0 to 3600 s. The buffer duty is the
+# I03-7 pulse train's power (1.84 W at the 3.2 V nameplate = C/4 for the
+# 2.3 Ah cell), 10 s of every 120 s: the cell shaves the pulses while the
+# grid carries the standing job. The grid source is commanded with the
+# demand net of the battery's stated bus power; its delivery reaches the
+# bus through the topology's connection, and the bus reports any transient
+# shortfall as p_unmet. The transformer's load factor and the converter
+# stage's operating point ride the same per-unit demand.
+id: powerhubx-baseline
+system: ../powerhubx-flex.yaml
+duration_s: 3600
+step_s: 1.0
+load: {profile: job, peak_w: 300000.0, start_s: 0.0, stop_s: 3600.0}
+battery_power: {profile: pulse, peak_w: 1.84, period_s: 120.0, pulse_s: 10.0}
