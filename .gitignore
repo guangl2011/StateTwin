@@ -5,6 +5,8 @@ __pycache__/
 .ruff_cache/
 .factory/
 .review/
+# Build outputs (I06-8): the release workflow builds them fresh per tag.
+dist/
 .env
 *.parquet
 .DS_Store

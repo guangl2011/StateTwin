@@ -1,0 +1,81 @@
+# Release workflow (I06-8, REQ-REL-01).
+#
+# A tag push of the form v* builds the versioned Python package and the
+# container image from the tagged commit and attaches both to a GitHub
+# release, together with the release notes assembled from the changelog
+# and the packs' live model cards (REQ-REL-02). The tag must match the
+# package version and the changelog must carry the version's section:
+# both checks fail this job instead of shipping a wrong release.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Build the versioned Python package
+        run: |
+          python -m pip install --upgrade pip build
+          python -m build
+
+      - name: Check the tag against the package version
+        # Installing the built wheel proves it installs, and its metadata
+        # is the version the release ships — compared against the tag.
+        run: |
+          pip install dist/*.whl
+          python - <<'PY'
+          import os
+          import sys
+          from importlib.metadata import version
+
+          tag = os.environ["GITHUB_REF_NAME"].removeprefix("v")
+          installed = version("statetwin")
+          if installed != tag:
+              sys.exit(f"tag v{tag} does not match the package version {installed}")
+          PY
+
+      - name: Assemble the release notes (changelog, model cards, evidence)
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+
+          from statetwin.evaluation.release import assemble_release_notes
+
+          version = os.environ["GITHUB_REF_NAME"].removeprefix("v")
+          path = assemble_release_notes(
+              version,
+              changelog_text=Path("CHANGELOG.md").read_text(encoding="utf-8"),
+              out_dir="dist",
+          )
+          print(f"assembled {path}")
+          PY
+
+      - name: Build the container image
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          docker build -t "ghcr.io/guangl2011/statetwin:${VERSION}" .
+          docker save "ghcr.io/guangl2011/statetwin:${VERSION}" -o dist/statetwin-container.tar
+
+      - name: Create the GitHub release with the package and image
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            dist/*.whl dist/*.tar.gz dist/statetwin-container.tar dist/RELEASE_NOTES.md \
+            --title "StateTwin ${GITHUB_REF_NAME#v}" \
+            --notes-file dist/RELEASE_NOTES.md
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
