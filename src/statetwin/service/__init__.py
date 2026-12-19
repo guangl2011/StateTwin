@@ -1,4 +1,4 @@
-"""Read-only service (I06-1); stall behaviour in I06-5."""
+"""Read-only service (I06-1, I06-2); stall behaviour in I06-5."""
 
 from statetwin.service.app import (
     ROUTES,
@@ -8,14 +8,18 @@ from statetwin.service.app import (
     list_routes,
     serve,
 )
+from statetwin.service.config import AUTH_TOKEN_ENV, ServiceConfig, from_env
 from statetwin.service.freshness import StallGuard
 
 __all__ = [
+    "AUTH_TOKEN_ENV",
     "ROUTES",
     "Route",
+    "ServiceConfig",
     "StallGuard",
     "TwinHTTPServer",
     "TwinStore",
+    "from_env",
     "list_routes",
     "serve",
 ]

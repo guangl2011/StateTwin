@@ -17,12 +17,21 @@ later I06 tasks, which provide stores of this shape.
 from __future__ import annotations
 
 import json
+import sys
 from collections.abc import Callable
 from dataclasses import dataclass
+from hmac import compare_digest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Protocol, runtime_checkable
 
 from statetwin.contracts import Asset, Estimate, Event, Forecast, Margin, PackInfo
+from statetwin.service.config import ServiceConfig, from_env
+
+
+def _is_loopback(host: str) -> bool:
+    """True for the local machine: `localhost` and the loopback addresses.
+    An empty host means every interface (INADDR_ANY), never local-only."""
+    return host in {"localhost", "::1"} or host.startswith("127.")
 
 
 @runtime_checkable
@@ -115,14 +124,36 @@ def _match(path: str) -> tuple[Route, str] | None:
     return None
 
 
+def _redact(message: str, secret: str | None) -> str:
+    """Erase a credential from a log line (REQ-SRC-03). A client may put
+    the token in the URL or an echo of a header; the log must not keep it."""
+    if secret:
+        message = message.replace(secret, "[redacted]")
+    return message
+
+
 class TwinHTTPServer(ThreadingHTTPServer):
-    """The HTTP server; one store per instance, one thread per request."""
+    """The HTTP server; one store per instance, one thread per request.
+
+    REQ-SVC-02: with an `auth_token`, every request must carry
+    `Authorization: Bearer <token>`; without one, the server refuses to
+    start on a non-loopback address, so auth can only be off where the
+    request never leaves the machine.
+    """
 
     allow_reuse_address = True
 
-    def __init__(self, address: tuple[str, int], store: TwinStore) -> None:
+    def __init__(
+        self, address: tuple[str, int], store: TwinStore, auth_token: str | None = None
+    ) -> None:
+        if auth_token is None and not _is_loopback(address[0]):
+            raise ValueError(
+                "refusing to serve without authentication on a non-loopback address; "
+                "set STATETWIN_AUTH_TOKEN"
+            )
         super().__init__(address, TwinRequestHandler)
         self.store = store
+        self.auth_token = auth_token
 
 
 class TwinRequestHandler(BaseHTTPRequestHandler):
@@ -140,7 +171,25 @@ class TwinRequestHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _redacted(self, message: str) -> str:
+        return _redact(message, self.server.auth_token)
+
+    def _authorized(self) -> bool:
+        """Bearer-token check; auth is off only for loopback servers."""
+        if self.server.auth_token is None:
+            return True
+        header = self.headers.get("Authorization", "")
+        scheme, _, value = header.partition(" ")
+        # Scheme is case-insensitive (RFC 7235); the token compares in
+        # constant time so response timing cannot leak it.
+        return scheme.lower() == "bearer" and compare_digest(value.strip(), self.server.auth_token)
+
     def do_GET(self) -> None:
+        if not self._authorized():
+            # The reason stays generic on purpose: naming which of the
+            # token, scheme or value failed helps an attacker tune probes.
+            self._respond(401, {"error": "unauthorized"})
+            return
         matched = _match(self.path.split("?", 1)[0])
         if matched is None:
             self._respond(404, {"error": "not found"})
@@ -166,7 +215,10 @@ class TwinRequestHandler(BaseHTTPRequestHandler):
     def log_message(self, format: str, *args: object) -> None:  # noqa: A002
         # BaseHTTPRequestHandler writes to stderr; keep that default shape
         # but let the server name lead, so logs group by service.
-        print(f"statetwin-service: {format % args}")
+        print(self._redacted(f"statetwin-service: {format % args}"))
+
+    def log_error(self, format: str, *args: object) -> None:  # noqa: A002
+        print(self._redacted(f"statetwin-service: {format % args}"), file=sys.stderr)
 
 
 def _json_default(value: object) -> object:
@@ -178,7 +230,19 @@ def _json_default(value: object) -> object:
     raise TypeError(f"not JSON serialisable: {type(value).__name__}")
 
 
-def serve(store: TwinStore, host: str = "127.0.0.1", port: int = 8080) -> None:
-    """Run the service in the foreground until the process is stopped."""
-    with TwinHTTPServer((host, port), store) as http_server:
+def serve(
+    store: TwinStore,
+    host: str = "127.0.0.1",
+    port: int = 8080,
+    config: ServiceConfig | None = None,
+) -> None:
+    """Run the service in the foreground until the process is stopped.
+
+    With no `config`, the process environment is read (REQ-SRC-03);
+    the auth token, if any, then guards every request (REQ-SVC-02).
+    """
+    if config is None:
+        config = from_env(host=host, port=port)
+    address = (config.host, config.port)
+    with TwinHTTPServer(address, store, auth_token=config.auth_token) as http_server:
         http_server.serve_forever()
