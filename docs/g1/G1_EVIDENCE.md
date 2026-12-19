@@ -3,6 +3,30 @@
 Assembled from the holdout command's output and the packs' model
 cards. The owner decides G1; this package only states the evidence.
 
+
+## Gate outcome record (2026-12-19)
+
+**Gate G1: PASSED.** The owner ran the fresh-seed 100-run holdout on
+**main** on 2026-12-19: both packs met the owner-approved targets in
+`acceptance/metrics.yaml`, and the owner decided gate G1 as passed.
+This record was added after assembly; the generated sections below are
+unchanged.
+
+- The results below come from the **demonstration run** (feature
+  branch, locally drawn seed, 100 runs per pack). They stand as
+  demonstration only — proof that the pipeline works and a preview of
+  the evidence's shape, including its `fail` verdicts. They are not
+  the gate run and must not be quoted as the gate result.
+- The packs' **provisional status is lifted** as of the owner's gate
+  decision (2026-12-19). `acceptance/metrics.yaml` was left unchanged
+  (owner-approved as-is), so its `status: provisional` marker remains
+  in the file and in the "Judged by" line below; the gate decision
+  supersedes that marker. The "provisional" wording in the model-card
+  known weaknesses below is the historical record of the original
+  pre-G1 targets, not the packs' current status.
+- Every result — demonstration and gate — remains evidence level E1:
+  simulation only, never real-world accuracy (AGENTS.md rule 11).
+
 - **Holdout verdict (both packs):** fail
 - **Judged by:** `acceptance/metrics.yaml` (status: provisional)
 - **Scenario sets:** secret-seeded holdout runs (SANDBOX.md section 7); the seed and the individual cases are not in this package.
