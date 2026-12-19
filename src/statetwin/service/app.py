@@ -1,0 +1,184 @@
+"""Read-only HTTP service over the twin's results (I06-1, REQ-SVC-01).
+
+The service answers the spec 5.6 questions — what assets exist, what does
+the twin estimate and forecast for each, how far is each from its limits,
+what happened, which models produced it — and nothing else. Read-only is
+a property of the route table, not a discipline: every route is declared
+with the GET method it accepts, the handler dispatches on that table, and
+any other method on a known path is refused with 405 before any handler
+runs. `tests/unit/test_service.py` lists the table and asserts every
+route is a read.
+
+The store is a structural seam (`TwinStore`): I06-1 ships the service and
+its routes; the wiring to the engine's persisted state lands with the
+later I06 tasks, which provide stores of this shape.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Callable
+from dataclasses import dataclass
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from typing import Protocol, runtime_checkable
+
+from statetwin.contracts import Asset, Estimate, Event, Forecast, Margin, PackInfo
+
+
+@runtime_checkable
+class TwinStore(Protocol):
+    """What the service reads. Read-only by shape: there is nothing to call."""
+
+    def assets(self) -> list[Asset]: ...
+
+    def estimates(self, asset_id: str) -> list[Estimate]: ...
+
+    def forecasts(self, asset_id: str) -> list[Forecast]: ...
+
+    def margins(self, asset_id: str) -> list[Margin]: ...
+
+    def events(self) -> list[Event]: ...
+
+    def models(self) -> list[PackInfo]: ...
+
+
+@dataclass(frozen=True)
+class Route:
+    """One endpoint: the method it accepts, its path, and the store read.
+
+    `method` is data, not convention: the REQ-SVC-01 test reads it, so a
+    route that stopped being a read would fail the suite before it ran.
+    """
+
+    method: str
+    path: str
+    name: str
+    reader: Callable[[TwinStore, str], object]
+
+
+def _read_assets(store: TwinStore, _asset_id: str) -> object:
+    return store.assets()
+
+
+def _read_estimates(store: TwinStore, asset_id: str) -> object:
+    return store.estimates(asset_id)
+
+
+def _read_forecasts(store: TwinStore, asset_id: str) -> object:
+    return store.forecasts(asset_id)
+
+
+def _read_margins(store: TwinStore, asset_id: str) -> object:
+    return store.margins(asset_id)
+
+
+def _read_events(store: TwinStore, _asset_id: str) -> object:
+    return store.events()
+
+
+def _read_models(store: TwinStore, _asset_id: str) -> object:
+    return store.models()
+
+
+# The single source of truth for what the service exposes. Spec 5.6:
+# estimates, forecasts, margins, events and model information — reads only.
+ROUTES: tuple[Route, ...] = (
+    Route("GET", "/v1/assets", "assets", _read_assets),
+    Route("GET", "/v1/assets/{asset_id}/estimates", "estimates", _read_estimates),
+    Route("GET", "/v1/assets/{asset_id}/forecasts", "forecasts", _read_forecasts),
+    Route("GET", "/v1/assets/{asset_id}/margins", "margins", _read_margins),
+    Route("GET", "/v1/events", "events", _read_events),
+    Route("GET", "/v1/models", "models", _read_models),
+)
+
+
+def list_routes() -> tuple[Route, ...]:
+    """Every route the service exposes, for tests and documentation."""
+    return ROUTES
+
+
+def _match(path: str) -> tuple[Route, str] | None:
+    """Match a request path against the table; return the route and asset id."""
+    parts = path.strip("/").split("/")
+    for route in ROUTES:
+        route_parts = route.path.strip("/").split("/")
+        if len(parts) != len(route_parts):
+            continue
+        asset_id = ""
+        for part, route_part in zip(parts, route_parts, strict=True):
+            if route_part.startswith("{") and route_part.endswith("}"):
+                asset_id = part
+            elif part != route_part:
+                break
+        else:
+            return route, asset_id
+    return None
+
+
+class TwinHTTPServer(ThreadingHTTPServer):
+    """The HTTP server; one store per instance, one thread per request."""
+
+    allow_reuse_address = True
+
+    def __init__(self, address: tuple[str, int], store: TwinStore) -> None:
+        super().__init__(address, TwinRequestHandler)
+        self.store = store
+
+
+class TwinRequestHandler(BaseHTTPRequestHandler):
+    """Answers GET from the route table; refuses every other method."""
+
+    server: TwinHTTPServer
+
+    def _respond(self, status: int, payload: dict[str, object] | list[object]) -> None:
+        body = json.dumps(payload, default=_json_default).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        if status == 405:
+            self.send_header("Allow", "GET")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self) -> None:
+        matched = _match(self.path.split("?", 1)[0])
+        if matched is None:
+            self._respond(404, {"error": "not found"})
+            return
+        route, asset_id = matched
+        try:
+            result = route.reader(self.server.store, asset_id)
+        except Exception:
+            # Never leak store internals into a response; the log keeps it.
+            self.log_error("handler failed for %s", self.path)
+            self._respond(500, {"error": "internal error"})
+            return
+        self._respond(200, result)
+
+    def _method_not_allowed(self) -> None:
+        self._respond(405, {"error": "method not allowed"})
+
+    do_POST = _method_not_allowed
+    do_PUT = _method_not_allowed
+    do_PATCH = _method_not_allowed
+    do_DELETE = _method_not_allowed
+
+    def log_message(self, format: str, *args: object) -> None:  # noqa: A002
+        # BaseHTTPRequestHandler writes to stderr; keep that default shape
+        # but let the server name lead, so logs group by service.
+        print(f"statetwin-service: {format % args}")
+
+
+def _json_default(value: object) -> object:
+    """Serialise contract objects and datetimes to JSON-shaped values."""
+    if isinstance(value, Asset | Estimate | Event | Forecast | Margin | PackInfo):
+        return value.model_dump(mode="json")
+    if hasattr(value, "isoformat"):
+        return value.isoformat().replace("+00:00", "Z")
+    raise TypeError(f"not JSON serialisable: {type(value).__name__}")
+
+
+def serve(store: TwinStore, host: str = "127.0.0.1", port: int = 8080) -> None:
+    """Run the service in the foreground until the process is stopped."""
+    with TwinHTTPServer((host, port), store) as http_server:
+        http_server.serve_forever()
