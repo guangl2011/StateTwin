@@ -29,9 +29,18 @@ digest below is its I05-7 content.
 
 The self-verification tests follow ``test_readonly.py``: synthetic
 violations in ``tmp_path`` prove the check would really fail.
+
+I07-7 (PowerHubX) extends the guard to the reuse it was written for: the
+battery pack class the powerhubx-flex reference system imports must
+resolve into this frozen tree, the pack version the I05 holdout wiring
+constructs must be the version PowerHubX instantiates, and the
+repository must ship no second battery pack a fork could hide in. The
+PowerHubX-facing runtime proof lives in
+tests/scenario/test_powerhubx_reference_system.py.
 """
 
 import hashlib
+import inspect
 import re
 from pathlib import Path
 
@@ -143,3 +152,72 @@ def test_the_check_catches_a_missing_file(tmp_path):
 def test_the_check_passes_on_a_matching_tree(tmp_path):
     (tmp_path / "model.py").write_bytes(b"content")
     assert pack_violations(tmp_path, {"model.py": hashlib.sha256(b"content").hexdigest()}) == []
+
+
+# --- I07-7: the I05 pack version is what PowerHubX runs (REQ-BES-04) ---------
+
+# The powerhubx-flex reference system (I07-5) instantiates the battery
+# pack by class. These checks bind that import to the I05 provenance:
+# the class must resolve into the frozen tree (no shadowing copy higher
+# on sys.path), the version the I05 holdout wiring constructs must be
+# the version PowerHubX instantiates and the one pack.yaml declares,
+# and the repository must carry no second battery pack a fork could
+# hide in.
+
+TWINPACKS = REPO / "src" / "statetwin" / "twinpacks"
+
+
+def _battery_pack_dirs(twinpacks_dir: Path) -> list[str]:
+    """Pack directories whose ``pack.yaml`` declares ``device_type: battery``.
+
+    Pure so the self-verification test can point it at a synthetic tree.
+    """
+    found: list[str] = []
+    for declaration in sorted(twinpacks_dir.glob("*/pack.yaml")):
+        text = declaration.read_text(encoding="utf-8")
+        if re.search(r"^device_type:\s*battery\s*$", text, re.MULTILINE):
+            found.append(declaration.parent.name)
+    return found
+
+
+@pytest.mark.req("REQ-BES-04")
+def test_the_pack_class_powerhubx_imports_resolves_into_the_frozen_tree():
+    from statetwin.twinpacks.bess import BatteryEstimatorPack
+
+    assert BatteryEstimatorPack.__module__.startswith("statetwin.twinpacks.bess")
+    source = Path(inspect.getfile(BatteryEstimatorPack)).resolve()
+    assert source.is_relative_to(BESS_PACK.resolve())
+    assert pack_violations(BESS_PACK, BESS_BASELINE) == []
+
+
+@pytest.mark.req("REQ-BES-04")
+def test_the_i05_wired_pack_version_is_what_powerhubx_runs():
+    from statetwin.evaluation.holdout import bess_wiring
+    from statetwin.twinpacks.bess import BatteryEstimatorPack
+
+    # The pack the I05 holdout wiring constructs — the wiring the G1
+    # evidence scored — must be the same class and version the
+    # powerhubx-flex chain instantiates.
+    wired = bess_wiring().pack_factory()
+    assert type(wired) is BatteryEstimatorPack
+    # The declaration of record the digest baseline freezes names the
+    # version; the wired pack's declared info must agree with it and
+    # with a directly instantiated pack.
+    declared = next(
+        line.split(":", 1)[1].strip()
+        for line in (BESS_PACK / "pack.yaml").read_text(encoding="utf-8").splitlines()
+        if line.startswith("version:")
+    )
+    assert wired.info.version == declared == BatteryEstimatorPack().info.version
+
+
+@pytest.mark.req("REQ-BES-04")
+def test_the_repo_ships_the_battery_pack_only_under_bess():
+    assert _battery_pack_dirs(TWINPACKS) == ["bess"]
+
+
+def test_the_fork_scan_catches_a_second_battery_pack(tmp_path):
+    fork = tmp_path / "battery_fork"
+    fork.mkdir()
+    (fork / "pack.yaml").write_text("device_type: battery\n", encoding="utf-8")
+    assert _battery_pack_dirs(tmp_path) == ["battery_fork"]

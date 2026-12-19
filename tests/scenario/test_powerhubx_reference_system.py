@@ -695,3 +695,87 @@ def _battery_initial(pack: BatteryEstimatorPack, frame: MeasurementFrame) -> Sta
             std.append(prior.std)
         names.append(state_name)
     return StateDistribution(names=names, mean=mean, std=std)
+
+
+# --- I07-7: the battery pack version the I05 evidence used, reused here ------
+
+
+@requires_pybamm
+@pytest.mark.req("REQ-BES-04")
+def test_the_i05_wired_battery_pack_runs_the_powerhubx_chain_unchanged():
+    """REQ-BES-04's I07-7 proof: the pack the I05 holdout wiring constructs —
+    the wiring the G1 evidence scored — drives the powerhubx-flex reference
+    system through the I04 engine with zero adaptation. The REQ-SBX-08 test
+    above proves a battery pack runs here; this one proves the I05 wiring's
+    own pack does. If the pack or the wiring had to change for PowerHubX,
+    the I07 plan says stop and ask the owner: it would mean the interface
+    is wrong."""
+    wiring = bess_wiring()
+    pack = wiring.pack_factory()
+    result, inputs_fn = _run_scenario(REGRESSION_DIR / "powerhubx-baseline.yaml")
+
+    frame = MeasurementFrame(
+        asset_id="phx-battery",
+        measurements=[
+            Measurement(
+                asset_id="phx-battery",
+                variable="terminal_voltage",
+                value=float(result.outputs[0]["battery.terminal_voltage"]),
+                unit="V",
+                measured_at=_EPOCH,
+                received_at=_EPOCH,
+                quality=Quality.GOOD,
+            ),
+            Measurement(
+                asset_id="phx-battery",
+                variable="surface_temperature",
+                value=float(result.outputs[0]["battery.surface_temperature"]),
+                unit="K",
+                measured_at=_EPOCH,
+                received_at=_EPOCH,
+                quality=Quality.GOOD,
+            ),
+        ],
+    )
+    initial = _battery_initial(pack, frame)
+
+    def u_of_inputs(glue: dict[str, float]):
+        u = np.array([glue["battery.current"], glue["battery.ambient_temperature"]])
+        values = {"current": glue["battery.current"], "ambient_temperature": AMBIENT_K}
+        return u, values
+
+    filt, steps = _filter_over_run(
+        pack,
+        result,
+        state_names=wiring.state_names,
+        initial=initial,
+        sensor_channels=wiring.sensor_channels,
+        process_std=dict(wiring.filter_settings.process_std),
+        measurement_std=dict(wiring.filter_settings.measurement_std),
+        inputs_fn=inputs_fn,
+        u_of_inputs=u_of_inputs,
+        sensor_of_output={
+            "terminal_voltage": lambda o: o["battery.terminal_voltage"],
+            "surface_temperature": lambda o: o["battery.surface_temperature"],
+        },
+    )
+
+    # The I05 wiring runs the PowerHubX chain in-domain end to end: no
+    # abstention, no adaptation, no fork.
+    for t_s, distribution, verdict in steps:
+        assert distribution is not None, f"the filter diverged at t={t_s}"
+        assert verdict.validity is Validity.IN_DOMAIN, f"t={t_s}: {verdict.reason}"
+
+    # And the estimate stays honest: the 90 % interval over the core
+    # temperature contains the plant's recorded truth, read after the
+    # fact (the filter itself never saw it).
+    names = list(filt.names)
+    i_core = names.index("cell_core_temperature")
+    mean = float(filt.mean[i_core])
+    std = float(np.sqrt(filt.covariance[i_core, i_core]))
+    truth = float(result.states[-1]["battery.core_temperature"])
+    assert mean - _Z90 * std <= truth <= mean + _Z90 * std, (
+        f"the final 90 % interval [{mean - _Z90 * std:.2f}, "
+        f"{mean + _Z90 * std:.2f}] K misses the recorded core temperature "
+        f"{truth:.2f} K"
+    )
