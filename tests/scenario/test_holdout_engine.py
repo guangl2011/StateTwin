@@ -66,8 +66,12 @@ def test_holdout_scores_engine_end_to_end(monkeypatch, tmp_path: Path):
 
 
 def test_both_packs_are_wired():
-    """G1 needs both devices scoreable: 'all' means bess and engine."""
-    assert set(_WIRINGS) == {"bess", "engine"}
+    """G3 needs all four devices scoreable: 'all' means every wired pack.
+
+    G1 wired bess and engine; I07-8 wires the transformer and power-module
+    packs the same way, so the gate's `--packs all` scores all four.
+    """
+    assert set(_WIRINGS) == {"bess", "engine", "transformer", "power_module"}
 
 
 def test_engine_wiring_state_layout_matches_the_pack():
