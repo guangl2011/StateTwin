@@ -34,3 +34,51 @@ packs:
   # does not apply (docs/initiatives/I05-thermopulse-dynamic.md).
   transformer:
     hot_spot_temperature_rmse_k: {max: 3.0}
+  power_module:
+    # Decision D-05 (I07-4), owner-approved as-is 2026-12-19. Reference
+    # device: Infineon FF450R12ME4_B11 EconoDUAL 3, 1200 V / 450 A dual
+    # IGBT (datasheet v2.00; the I07-3 simulator cites Rev 1.10 — values
+    # agree). Supervision only — never fast device protection (REQ-PWM-03,
+    # so these are estimate-accuracy gates, not protection settings).
+    #
+    # Physical limit with a direct datasheet citation:
+    #   Tvj,op max = 150 degC — FF450R12ME4_B11 datasheet v2.00, "Tvj,op =
+    #   150 degC" rating summary and Table 1 notes (Infineon doc
+    #   FF450R12ME4_B11).
+    junction_temperature_max_c: {max: 150.0}
+    #
+    # REQ-PWM-01: the estimator's thermal model must reproduce the
+    # datasheet transient thermal impedance curve within a relative
+    # tolerance across the curve's time range.
+    #   Citation: FF450R12ME4_B11 datasheet v2.00, transient thermal
+    #   impedance Zth(j-c) figures (IGBT and diode sections).
+    #   Measurement basis: IEC 60747-9 (insulated-gate bipolar
+    #   transistors), thermal-impedance conditions — Zth(j-c)(t) =
+    #   dTj(t) / P with defined case temperature and sensing-current
+    #   calibration.
+    # 10 % relative error is an ENGINEERING CHOICE, not a cited limit —
+    # marked LEAST CERTAIN; it cannot be derived from any standard. It
+    # should be settled at scoring like the BESS G1 relaxation was.
+    zth_curve_relative_error: {max: 0.10}   # LEAST CERTAIN
+    #
+    # Steady-state sanity check on the fitted Foster/ladder network:
+    # fitted Rth(j-c) at t -> inf must sit within 10 % of the datasheet
+    # value 0.066 K/W per IGBT (FF450R12ME4_B11 datasheet v2.00, thermal
+    # resistance table). Same 10 % is an engineering choice — LEAST
+    # CERTAIN.
+    steady_state_rthjc_k_per_w: {min: 0.059, max: 0.073}   # LEAST CERTAIN
+    #
+    # REQ-PWM-02: rainflow cycle counting must reproduce the published
+    # example exactly.
+    #   Citation: ASTM E1049-85 (Standard Practices for Cycle Counting in
+    #   Fatigue Analysis, reapproved 2017), rainflow counting procedure
+    #   and worked example in section 5.4.4.
+    rainflow_reference_example_exact_match: {min: 1.0}
+    #
+    # Thermal-cycle counting must be exact against truth in sandbox runs —
+    # counting is deterministic given the junction-temperature series, so
+    # any mismatch is a model or implementation defect, not noise.
+    # (No external citation exists or is needed; it follows from the
+    # determinism of the sandbox. Engine pack's analogous exactness item
+    # is extra_limit_violations_vs_fixed in `common`.)
+    thermal_cycle_count_mismatch: {max: 0}
