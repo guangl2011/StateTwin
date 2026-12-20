@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib.util
 
 from statetwin.sandbox.plants import (  # noqa: F401 - registers plants
+    chiller,
     electrical_bus,
     grid_source,
     heated_mass,
@@ -14,6 +15,7 @@ from statetwin.sandbox.plants import (  # noqa: F401 - registers plants
     transformer,
 )
 from statetwin.sandbox.plants.base import Plant
+from statetwin.sandbox.plants.chiller import ChillerPlant
 from statetwin.sandbox.plants.electrical_bus import ElectricalBusPlant
 from statetwin.sandbox.plants.grid_source import GridSourcePlant
 from statetwin.sandbox.plants.heated_mass import HeatedMassPlant
@@ -40,6 +42,7 @@ else:  # pragma: no cover - depends on the environment's extras
 
 __all__ = [
     "BatteryPlant",
+    "ChillerPlant",
     "ElectricalBusPlant",
     "GridSourcePlant",
     "HeatedMassPlant",

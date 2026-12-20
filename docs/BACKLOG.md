@@ -9,7 +9,7 @@
 | [I05 ThermoPulse Dynamic](initiatives/I05-thermopulse-dynamic.md) | **In progress** | I01, I02, I04 | 2027-03-31 | I05-6 and I05-7 after the reference system (I05-4) |
 | [I06 Service and park platform](initiatives/I06-service-and-park-platform.md) | **Ready** (I06-6, I06-7 blocked) | I04 | 2027-06-30 | D-03 for real data |
 | [I07 PowerHubX](initiatives/I07-powerhubx.md) | **Ready** after G1 | G1, I06 | 2027-10-31 | D-05 power module targets |
-| [I08 UptimeTwin](initiatives/I08-uptimetwin.md) | **Ready** after I07 | I07 | From 2027-11 | D-05 motor and chiller targets |
+| [I08 UptimeTwin](initiatives/I08-uptimetwin.md) | **In progress** | I07 | From 2027-11 | D-05 motor and chiller targets |
 
 Statuses: Ready, In progress, Done, Blocked. Obvious works only on "Ready" items whose dependencies are done.
 
