@@ -8,6 +8,7 @@ from statetwin.sandbox.plants import (  # noqa: F401 - registers plants
     electrical_bus,
     grid_source,
     heated_mass,
+    motor,
     power_module,
     recip_engine,
     transformer,
@@ -16,6 +17,7 @@ from statetwin.sandbox.plants.base import Plant
 from statetwin.sandbox.plants.electrical_bus import ElectricalBusPlant
 from statetwin.sandbox.plants.grid_source import GridSourcePlant
 from statetwin.sandbox.plants.heated_mass import HeatedMassPlant
+from statetwin.sandbox.plants.motor import MotorPlant
 from statetwin.sandbox.plants.power_module import PowerModulePlant
 from statetwin.sandbox.plants.recip_engine import ReciprocatingEnginePlant
 from statetwin.sandbox.plants.registry import (
@@ -41,6 +43,7 @@ __all__ = [
     "ElectricalBusPlant",
     "GridSourcePlant",
     "HeatedMassPlant",
+    "MotorPlant",
     "PowerModulePlant",
     "ReciprocatingEnginePlant",
     "TransformerPlant",
