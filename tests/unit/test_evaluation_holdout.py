@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import importlib
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -20,6 +21,7 @@ import pytest
 
 from statetwin.evaluation.holdout import (
     SEED_ENV,
+    ComposedVariable,
     HoldoutError,
     HoldoutScenario,
     HoldoutWiring,
@@ -333,3 +335,45 @@ def test_metric_status_never_fails_on_unmeasured():
         reason="below the minimum",
     )
     assert holdout_status([unmeasured, failing]) == "fail"
+
+
+class TestComposedVariableOffsetStd:
+    """A composed variable's measured offset joins the scored std in quadrature.
+
+    The junction composition's offset is the measured case temperature: a
+    sensor with a declared band. Dropping that band from the scored std
+    published an interval that did not cover case-sensor error — the
+    model card's own stated limitation. The offset std propagates through
+    the composition's sensitivity (its weight is 1.0), so it joins the
+    posterior quadratic form in quadrature, never linearly.
+    """
+
+    def test_offset_std_joins_in_quadrature(self):
+        composed = ComposedVariable(
+            states=(("a", 1.0), ("b", 2.0)),
+            input_offset="case_temperature",
+            input_offset_std="case_temperature",
+        )
+        names = ["a", "b"]
+        covariance = np.diag([3.0**2, 0.0])
+        posterior = composed.std_from_covariance(names, covariance)
+        scored = composed.scored_std(names, covariance, offset_std=0.5)
+        # quadrature: sqrt(3^2 + 0.5^2), never 3 + 0.5
+        assert scored == pytest.approx(math.sqrt(3.0**2 + 0.5**2))
+        assert scored > posterior
+
+    def test_no_offset_std_leaves_the_posterior_alone(self):
+        composed = ComposedVariable(states=(("a", 1.0),))
+        names = ["a"]
+        covariance = np.diag([3.0**2])
+        assert composed.scored_std(names, covariance, offset_std=None) == pytest.approx(3.0)
+
+    def test_zero_offset_std_is_the_posterior(self):
+        composed = ComposedVariable(states=(("a", 1.0),), input_offset="x", input_offset_std="x")
+        covariance = np.diag([3.0**2])
+        assert composed.scored_std(["a"], covariance, offset_std=0.0) == pytest.approx(3.0)
+
+    def test_negative_offset_std_is_rejected(self):
+        composed = ComposedVariable(states=(("a", 1.0),), input_offset_std="x")
+        with pytest.raises(HoldoutError, match="offset std"):
+            composed.scored_std(["a"], np.diag([1.0]), offset_std=-0.5)

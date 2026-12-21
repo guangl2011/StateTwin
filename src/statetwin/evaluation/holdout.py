@@ -201,10 +201,22 @@ class ComposedVariable:
     offset is a known quantity and carries no variance. The assembly
     mirrors the pack's own ``outputs()`` and the reference-system glues;
     stating it here keeps one scoring path instead of a second one.
+
+    When the offset is itself a MEASURED channel — the power module's case
+    temperature — ``input_offset_std`` names the sensor whose declared
+    band (the wiring's ``measurement_std``) must join the scored std: the
+    composition's sensitivity to the offset is its weight (1.0), so the
+    band enters in quadrature with the posterior quadratic form
+    (``scored_std``), never linearly and never dropped. An offset the
+    scenario commands (the transformer's ambient) stays variance-free:
+    ``input_offset_std`` is left None.
     """
 
     states: tuple[tuple[str, float], ...]  # (state name, weight), in step order
     input_offset: str | None = None  # a pack_u key; None when the sum is pure
+    # A measured offset's sensor name (a measurement_std key); None when
+    # the offset is scenario-known and carries no variance.
+    input_offset_std: str | None = None
 
     def mean(self, state_means: Mapping[str, float], inputs: Mapping[str, float]) -> float:
         """The composed variable's mean from the state means and the inputs."""
@@ -228,6 +240,28 @@ class ComposedVariable:
         if variance < 0.0:
             raise HoldoutError(f"the composed variance is negative: {variance}")
         return math.sqrt(variance)
+
+    def scored_std(
+        self,
+        state_names: Sequence[str],
+        covariance: np.ndarray,
+        *,
+        offset_std: float | None,
+    ) -> float:
+        """The std the scored interval uses: posterior plus a measured offset.
+
+        `offset_std` is the declared band of the sensor the offset reads
+        (the wiring's measurement_std), propagated through the
+        composition's sensitivity — the offset's weight, 1.0 here — and
+        joined in quadrature with the posterior quadratic form. None (a
+        scenario-known offset) leaves the posterior alone.
+        """
+        posterior = self.std_from_covariance(state_names, covariance)
+        if offset_std is None:
+            return posterior
+        if offset_std < 0.0:
+            raise HoldoutError(f"the composed offset std is negative: {offset_std}")
+        return math.sqrt(posterior**2 + offset_std**2)
 
 
 @dataclass(frozen=True)
@@ -957,6 +991,12 @@ def power_module_wiring() -> HoldoutWiring:
                     ("branch_rise_4", 1.0),
                 ),
                 input_offset="case_temperature",
+                # The case offset is the MEASURED case node: its declared
+                # 0.5 K sensor band (measurement_std above) joins the
+                # scored junction std in quadrature — the interval now
+                # covers case-sensor error, the model card's old
+                # limitation.
+                input_offset_std="case_temperature",
             )
         },
         # The composed estimate is already in the published unit (K).
@@ -1237,8 +1277,22 @@ def _run_scenario(
                 # posterior, so the filter holds it), quadratic form —
                 # posterior states are correlated, and a sum of marginal
                 # variances would understate or overstate the interval.
+                # A MEASURED offset adds its declared sensor band in
+                # quadrature (scored_std): the composition's sensitivity
+                # to the offset is its weight, so the band the wiring
+                # declares for that sensor joins the posterior — never
+                # dropped, never padded on linearly.
+                offset_std = (
+                    wiring.filter_settings.measurement_std[composition.input_offset_std]
+                    if composition.input_offset_std is not None
+                    else None
+                )
                 std = (
-                    composition.std_from_covariance(distribution.names, filt.covariance)
+                    composition.scored_std(
+                        distribution.names,
+                        filt.covariance,
+                        offset_std=offset_std,
+                    )
                     * wiring.estimate_scale[variable]
                 )
             else:

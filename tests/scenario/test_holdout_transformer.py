@@ -100,6 +100,10 @@ def test_transformer_wiring_state_layout_matches_the_pack():
     composed = wiring.composed["hot_spot_temperature"]
     assert composed.states == (("top_oil_temperature", 1.0), ("winding_rise", 1.0))
     assert composed.input_offset == "ambient_temperature"
+    # The ambient offset is a scenario-known quantity, not a sensor: it
+    # carries no variance, so no offset std is stated — the scored hot-spot
+    # interval stays the filter's posterior propagation alone.
+    assert composed.input_offset_std is None
     # The truth key is the plant's own hot-spot state.
     assert wiring.truth_for_variable == {"hot_spot_temperature": "hot_spot_temperature"}
     # The pack starts the oil rise from its sensor; the wiring states the

@@ -183,7 +183,10 @@ def model_card(pack: PowerModuleEstimatorPack) -> ModelCard:
                 "case temperature, which the pack sees, but the pack does "
                 "not estimate the case-to-heatsink path — the simulator's "
                 "RthCH has no estimator counterpart. The 90 % interval on "
-                "the junction estimate does not cover case-sensor error."
+                "the junction estimate covers the case sensor's declared "
+                "band (the holdout scoring propagates it in quadrature "
+                "with the filter posterior) but not unmodelled "
+                "case-to-heatsink dynamics."
             ),
             evidence="I07-4 model.py step(); I07-3 plant's quasi-static case node",
         ),
