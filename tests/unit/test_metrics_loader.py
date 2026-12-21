@@ -36,6 +36,13 @@ def test_loads_the_real_metrics_file():
     engine = targets.targets_for_pack("engine")
     assert engine["steady_state_voltage_deviation_ratio"].max == 0.025
     assert engine["load_step_frequency_recovery_time_s"].max == 5.0
+    # Decision D-08 (I08-4), owner-approved as-is 2026-12-20.
+    chiller = targets.targets_for_pack("chiller")
+    assert chiller["energy_balance_closure_ratio"].max == 0.01
+    assert chiller["cop_interval_widening_on_sensor_error"].min == 1.0
+    assert chiller["cop_interval_degraded_half_width_ratio"].min == 0.01
+    assert chiller["conditioned_residual_cop_relative_rmse"].max == 0.02
+    assert chiller["condenser_fouling_factor_relative_error"].max == 0.10
     assert targets.common["interval_90_coverage"].min == 0.85
     assert targets.common["interval_90_coverage"].max == 0.95
 
@@ -74,8 +81,8 @@ def test_request_for_a_pack_without_targets_raises(tmp_path):
 @pytest.mark.req("REQ-EVL-03")
 def test_request_for_a_pack_absent_from_the_real_file_raises():
     targets = load_acceptance_targets(METRICS_PATH)
-    with pytest.raises(UnknownPackError, match="chiller"):
-        targets.targets_for_pack("chiller")
+    with pytest.raises(UnknownPackError, match="furnace"):
+        targets.targets_for_pack("furnace")
 
 
 @pytest.mark.req("REQ-EVL-03")

@@ -82,3 +82,73 @@ packs:
     # determinism of the sandbox. Engine pack's analogous exactness item
     # is extra_limit_violations_vs_fixed in `common`.)
     thermal_cycle_count_mismatch: {max: 0}
+  chiller:
+    # Decision D-08 (I08-4), owner-approved as-is 2026-12-20. Reference
+    # device: Carrier AquaForce 30XW-V160, variable-speed water-cooled
+    # screw chiller, HFC-134a (full-load COP@AHRI 5.67, IPLV 9.61 kW/kW —
+    # Carrier 30XW-V catalog, preliminary performance data, read
+    # 2026-12-20) — the merged plant's machine
+    # (src/statetwin/sandbox/plants/chiller.py, PR #61, cb30e67),
+    # rated against ANSI/AHRI 551/591-2026 (SI) part-load weights.
+    #
+    # REQ-CHL-01 / REQ-PCK-05: the pack's cooling energy balance —
+    # Q_cd = Q_ev + W across the water-side and refrigerant-side
+    # accounts it publishes — must close over the standard test cycle.
+    # Citation: the spec's own 1 % bound (docs/PRODUCT_DESIGN_SPEC.md
+    # REQ-PCK-05); same gate the transformer, power-module and (per
+    # D-07) motor packs carry. The plant enforces the same first law
+    # every step, so this gates pack arithmetic, not plant truth.
+    energy_balance_closure_ratio: {max: 0.01}
+    #
+    # REQ-CHL-01: flow or temperature sensor errors must widen the
+    # pack's stated COP range. Structural gate: with the pack's
+    # declared sensor uncertainties inflated to the scenario's degraded
+    # level (+2 % flow, +0.5 K on each water probe — the scenario noise
+    # scale), the pack's 90 % COP interval must (a) widen at all
+    # (min 1.0: wider-than-nominal in every scored sample) and
+    # (b) reach at least 1 % relative half-width. Measured anchor:
+    # those injected errors move the point COP estimate by up to 0.42 %
+    # (D-08 analysis, 2026-12-20, four AHRI load points), so a 1 %
+    # interval half-width is the smallest range that still covers the
+    # propagated sensitivity. The 1 % floor is an ENGINEERING CHOICE —
+    # LEAST CERTAIN; settled at scoring like the BESS G1 relaxation.
+    cop_interval_widening_on_sensor_error: {min: 1.0}          # LEAST CERTAIN
+    cop_interval_degraded_half_width_ratio: {min: 0.01}        # LEAST CERTAIN
+    #
+    # REQ-CHL-02, gate 1 of 2 (conditioned residual): with the pack's
+    # efficiency curve pinned at its calibrated values (eta_full,
+    # sigma from the published rating point — the pack calibrates, it
+    # does not refit per scenario) and its own fouling/UA health state
+    # active, the COP residual against truth must return inside the
+    # clean-machine bound. Measured basis (D-08 analysis, 2026-12-20):
+    # the calibrated estimator holds 0.07-0.53 % COP relative error
+    # clean (AHRI schedule and 4-season cycling, hour-block means,
+    # dt=10 s) and 0.20-0.24 % RMSE on fouled runs with the condenser
+    # fouling factor tracked. The 2.0 % bound is ~4x the worst measured
+    # clean sample — margin for the holdout's scenario spread beyond
+    # the AHRI points. ENGINEERING CHOICE, not a cited limit — marked
+    # LEAST CERTAIN.
+    #   The pinning is the point: with eta/sigma left free, a fit can
+    # hide fouling inside the efficiency curve (measured: COP RMSE
+    # 0.11 with R_f driven to 0) and "changed conditions" swallows
+    # "lower performance" — exactly what REQ-CHL-02 forbids.
+    conditioned_residual_cop_relative_rmse: {max: 0.02}        # LEAST CERTAIN
+    #
+    # REQ-CHL-02, gate 2 of 2 (health attribution): the pack's
+    # condenser fouling-factor estimate must track truth within 10 %
+    # once fouling has substantially developed, scored on scenarios
+    # where the truth R_f is at or near its asymptote. Measured basis:
+    # the estimator-side model recovers the condenser R_f within
+    # 1.9 % (near-asymptote) and 5.8 % (mid-life, accelerated);
+    # 10 % adds margin. ENGINEERING CHOICE — LEAST CERTAIN. Not scored
+    # against a static fit on a drifting window (a single fitted R_f
+    # lagged 41 % on the natural-rate 90-day run); the pack's estimate
+    # must be recursive, and the gate is settled at scoring on the
+    # holdout's fouling scenarios.
+    condenser_fouling_factor_relative_error: {max: 0.10}       # LEAST CERTAIN
+    # Coverage note: no pack-level override of the common
+    # interval_90_coverage {min: 0.85, max: 0.95} — no measured miss
+    # predicted. If the first holdout's coverage lands below the band,
+    # the bess precedent (relax to 0.60-0.95 at the gate, never stage a
+    # known miss) is the documented path.
+
