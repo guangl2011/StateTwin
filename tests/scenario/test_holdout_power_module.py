@@ -78,6 +78,29 @@ def test_holdout_scores_power_module_end_to_end(monkeypatch, tmp_path: Path):
     assert "seed" not in json.dumps(report).lower()
 
 
+@pytest.mark.req("REQ-ENG-02")
+def test_power_module_interval_propagates_the_case_sensor_band(monkeypatch, tmp_path: Path):
+    """The scored junction interval carries the declared case-sensor band.
+
+    The junction is composed as case + sum(rises), and the case temperature
+    is a MEASURED channel with a declared 0.5 K band (the wiring's
+    measurement_std). Propagating that band through the composition's
+    sensitivity (weight 1.0) joins it in quadrature with the filter's
+    posterior std, so the scored 90 % half-width must be at least the
+    band's own 90 % contribution — never the posterior alone, which
+    silently dropped case-sensor error (the model card's old limitation).
+    """
+    monkeypatch.setenv(SEED_ENV, "2026")
+    out = tmp_path / "holdout.json"
+    main(["--packs", "power_module", "--runs", "2", "--out", str(out)])
+    report = json.loads(out.read_text(encoding="utf-8"))
+    aggregate = report["packs"]["power_module"]["aggregate"]
+    width = aggregate["variables"]["junction_temperature_max"]["mean_width"]["median"]
+    # 2 * z90 * 0.5 K = 1.6449 K: the interval the declared case band alone
+    # demands. The posterior term adds on top of it, never subtracts.
+    assert width >= 2 * 1.6449 * 0.5
+
+
 def test_power_module_wiring_state_layout_matches_the_pack():
     """The wiring hardcodes the pack's documented state layout.
 
@@ -125,6 +148,12 @@ def test_power_module_wiring_state_layout_matches_the_pack():
         ("branch_rise_4", 1.0),
     )
     assert composed.input_offset == "case_temperature"
+    # The case offset is a MEASURED quantity with a declared sensor band:
+    # the scored junction interval must propagate that band (the wiring
+    # names the sensor whose measurement_std joins the composed std in
+    # quadrature) — the model card's case-sensor limitation, fixed at the
+    # scoring path rather than hidden.
+    assert composed.input_offset_std == "case_temperature"
     # The truth key is the plant's own junction state.
     assert wiring.truth_for_variable == {"junction_temperature_max": "junction_temperature"}
     # The pack starts the junction at the measured case temperature (a wide

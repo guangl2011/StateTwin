@@ -33,11 +33,15 @@ print(assemble_g3_evidence('/tmp/holdout.json', out_dir='docs/g3'))"
 
 - At the gate, the reviewer runs the holdout on **main** with a **new
   random seed** in `HOLDOUT_SEED`. Builders never see the seed.
-- The checked-in `G3_EVIDENCE.md` was assembled from a **demonstration
-  run** on the feature branch with a locally drawn seed (20261219,
-  100 runs per pack). It proves the pipeline and previews the shape of
-  the evidence; **it is not the gate run**. The reviewer's fresh-seed
-  run on main replaces it before the G3 decision.
+- The checked-in `G3_EVIDENCE.md` was assembled from **demonstration
+  runs** on the feature branch with locally drawn seeds, 100 runs per
+  pack — the 2026-12-19 original (seed 20261219) and the 2026-12-21
+  re-run after the scoring path began propagating a measured composed
+  offset's declared sensor band (the re-run's seed is not recorded
+  here — SANDBOX.md section 7). The demonstration runs prove the
+  pipeline and preview the shape of the evidence; **they are not the
+  gate run**. The reviewer's fresh-seed run on main replaces them
+  before the G3 decision.
 
 ## What the reviewer reads in the package
 
