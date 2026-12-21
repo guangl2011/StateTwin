@@ -1,0 +1,26 @@
+# Declaration of record for the chiller estimator pack (REQ-PCK-04, I08-4).
+name: chiller-estimator
+version: 0.1.0
+device_type: chiller
+evidence_level: E1
+domain:
+  # The tested operating range (model.py domain()): the merged I08-3
+  # plant's tested envelope — the four AHRI part-load points (25-100 %
+  # of rated capacity) with condenser entering water 18.3-29.4 degC and
+  # flows at their full-load values. Outside it the engine flags the
+  # estimate extrapolated or abstains; the corners are not tested.
+  cooling_capacity:
+    min: 141650.0
+    max: 566600.0
+  compressor_power:
+    min: 11000.0
+    max: 101000.0
+  chilled_water_outlet_temperature:
+    min: 279.35
+    max: 280.35
+  condenser_water_inlet_temperature:
+    min: 291.45
+    max: 302.55
+  condenser_water_outlet_temperature:
+    min: 292.25
+    max: 308.65
