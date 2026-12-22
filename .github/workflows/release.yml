@@ -57,10 +57,14 @@ jobs:
           from statetwin.evaluation.release import assemble_release_notes
 
           version = os.environ["GITHUB_REF_NAME"].removeprefix("v")
+          # The G4 package ships with the release notes when the tagged
+          # commit carries it; a release from before I08-6 simply omits it.
+          g4 = Path("docs/g4/G4_EVIDENCE.md")
           path = assemble_release_notes(
               version,
               changelog_text=Path("CHANGELOG.md").read_text(encoding="utf-8"),
               out_dir="dist",
+              g4_evidence_path=g4 if g4.exists() else None,
           )
           print(f"assembled {path}")
           PY

@@ -9,6 +9,24 @@ pack code by `statetwin.evaluation.release` (REQ-REL-02).
 Everything released so far is evidence level E1: validated in
 simulation only, never real-world accuracy.
 
+## [1.0.0] - 2026-12-22
+
+### Added
+
+- The release 1.0 candidate: every pack has owner-approved targets and a
+  model card, the motor and chiller plants and packs are merged, the
+  UptimeTwin adapter runs over the read-only service, and the requirement
+  list shows no missing item except those waiting for real data
+  (REQ-REL-02). The G4 evidence package (docs/g4/) states that evidence
+  and ships inside these release notes, beside the G1 package.
+
+### Fixed
+
+- The holdout feed now injects the I02-3 declared sensor noise, so
+  `interval_90_coverage` measures real interval calibration against
+  noisy observations (the G3 scoring run superseding the earlier
+  demonstration runs).
+
 ## [Unreleased]
 
 ### Added
