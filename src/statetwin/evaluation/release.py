@@ -67,6 +67,7 @@ def assemble_release_notes(
     changelog_text: str,
     out_dir: str | Path,
     holdout_json: str | Path | None = None,
+    g4_evidence_path: str | Path | None = None,
     installed_version: str | None = None,
 ) -> Path:
     """Write ``RELEASE_NOTES.md`` for one release version and return its path.
@@ -75,7 +76,11 @@ def assemble_release_notes(
     pack's model card — evidence level and known weaknesses included —
     built live from the pack code. With a holdout output, the G1
     evidence document is appended so the release states its own gate
-    evidence. Nothing is recomputed or re-judged here.
+    evidence. With ``g4_evidence_path`` (I08-6), the assembled G4
+    evidence package is appended the same way — read from the checked-in
+    docs/g4/G4_EVIDENCE.md, never regenerated here, so the release notes
+    quote the package the owner's G4 decision reads. Nothing is
+    recomputed or re-judged here.
     """
     # The release workflow passes the tag-derived version; when it is not
     # supplied (tests, local drafts) there is nothing to enforce against.
@@ -109,6 +114,9 @@ def assemble_release_notes(
 
         output = json.loads(Path(holdout_json).read_text(encoding="utf-8"))
         lines.append(build_g1_evidence_markdown(output, cards=_live_cards()))
+
+    if g4_evidence_path is not None:
+        lines.append(Path(g4_evidence_path).read_text(encoding="utf-8"))
 
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
