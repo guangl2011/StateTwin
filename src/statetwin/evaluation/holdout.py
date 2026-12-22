@@ -13,10 +13,16 @@ gate cannot be tuned against and the seed never leaves the environment.
 
 Stated limits (the same honesty the harness carries):
 
-- Measurements are the plant's exact outputs; sensor effects belong to the
-  scenario layer and reach the engine through recorded frames, not here.
-  ``measurement_std`` in the wiring is the sensors' published noise, so the
-  filter's uncertainty model is the declared one.
+- Measurements carry the sensors' declared noise: the wiring's
+  ``measurement_std`` is the sensors' published band, and the feed draws
+  the same additive Gaussian the I02-3 sensor models' noise effect
+  applies — one sample per sensor per step, from a run-seeded generator
+  independent of the plant's truth stream. Truth stays exact, so the
+  scored intervals are calibrated against noisy observations, the
+  condition the packs' uncertainty model is declared for. The sensors'
+  other effects (bias, drift, delay, dropout, stuck, quantisation, clock
+  offset) belong to the scenario layer and reach the engine through
+  recorded frames, not here.
 - Loads, weather and starting conditions are sampled; neither wired plant
   publishes plant-parameter variation distributions or a fault catalogue
   yet (SANDBOX.md section 6's example is illustrative), so the samplers
@@ -1082,6 +1088,23 @@ def _initial_distribution(
     return StateDistribution(names=names, mean=means, std=stds)
 
 
+def _sensor_noise(
+    wiring: HoldoutWiring, sensor_names: Sequence[str], rng: np.random.Generator
+) -> dict[str, float]:
+    """One noise draw per sensor: the declared band, as I02-3's noise effect.
+
+    ``measurement_std`` is the sensors' published noise — the same additive
+    Gaussian (std = the band) the sandbox's VirtualSensor applies to a true
+    reading. One draw per sensor per step, so every consumer of that
+    step's sample (the measurement vector and a measured pack input) reads
+    the same sample, as one physical sensor produces.
+    """
+    return {
+        name: float(rng.normal(0.0, wiring.filter_settings.measurement_std[name]))
+        for name in sensor_names
+    }
+
+
 def _build_filter(
     initial: StateDistribution,
     sensor_names: Sequence[str],
@@ -1146,9 +1169,16 @@ def _run_scenario(
     )
     predict = _boundary_safe_predict(predict)
     policy = ValidityPolicy(input_ranges=domain.input_ranges)
+    # The sensors' noise stream: spawned from the run's own seed, disjoint
+    # from the plant's truth stream (the runner draws from the raw seed),
+    # so sensor noise never perturbs the truth it is scored against.
+    sensor_rng = np.random.default_rng(np.random.SeedSequence(scenario.run_seed).spawn(2)[1])
 
     def _sensor_value(
-        name: str, outputs: Mapping[str, float], offset_values: Mapping[str, float]
+        name: str,
+        outputs: Mapping[str, float],
+        offset_values: Mapping[str, float],
+        noise: Mapping[str, float],
     ) -> float:
         """One sensor's value: the plant output, scaled, with the stated offset.
 
@@ -1156,16 +1186,20 @@ def _run_scenario(
         rise over and the scenario knows — the transformer's ambient — so the
         filter sees the pack's own channel semantics. `offset_values` is the
         pack's u this step (its keys carry the commanded quantities).
+        `noise` is this step's per-sensor draw (the declared band); a
+        sensor's one sample feeds every consumer of it.
         """
         value = float(outputs[wiring.plant_output_for_sensor.get(name, name)])
         value *= wiring.sensor_scale.get(name, 1.0)
         offset_key = wiring.sensor_offset.get(name)
         if offset_key is not None:
             value -= float(offset_values[offset_key])
-        return value
+        return value + noise[name]
 
     def _pack_u(
-        scenario_values: Mapping[str, float], outputs: Mapping[str, float]
+        scenario_values: Mapping[str, float],
+        outputs: Mapping[str, float],
+        noise: Mapping[str, float],
     ) -> dict[str, float]:
         """The pack's u: the scenario glue plus the measured inputs overlaid.
 
@@ -1177,7 +1211,7 @@ def _run_scenario(
             wiring.pack_inputs(scenario_values) if wiring.pack_inputs else dict(scenario_values)
         )
         for key, sensor in wiring.measured_inputs.items():
-            pack_u[key] = _sensor_value(sensor, outputs, pack_u)
+            pack_u[key] = _sensor_value(sensor, outputs, pack_u, noise)
         return pack_u
 
     # The pack's u at t0: the frame's sensor values need the commanded
@@ -1185,6 +1219,7 @@ def _run_scenario(
     # frame-inputs block below reads the pack-input keys from it.
     t0_values = {name: series.at(result.times[0]) for name, series in scenario.inputs.items()}
     t0_pack_u = wiring.pack_inputs(t0_values) if wiring.pack_inputs else t0_values
+    t0_noise = _sensor_noise(wiring, sensor_names, sensor_rng)
 
     frame = MeasurementFrame(
         asset_id="holdout",
@@ -1192,7 +1227,7 @@ def _run_scenario(
             Measurement(
                 asset_id="holdout",
                 variable=name,
-                value=_sensor_value(name, result.outputs[0], t0_pack_u),
+                value=_sensor_value(name, result.outputs[0], t0_pack_u, t0_noise),
                 unit=wiring.variable_units[name],
                 measured_at=_EPOCH,
                 received_at=_EPOCH,
@@ -1238,10 +1273,11 @@ def _run_scenario(
         timestamp = _EPOCH + timedelta(seconds=t_s)
         window = DataWindow(start=_EPOCH + timedelta(seconds=result.times[0]), end=timestamp)
         values = {name: series.at(t_s) for name, series in scenario.inputs.items()}
-        pack_u = _pack_u(values, result.outputs[i])
+        noise = _sensor_noise(wiring, sensor_names, sensor_rng)
+        pack_u = _pack_u(values, result.outputs[i], noise)
         u_vector = np.array([pack_u[name] for name in input_names], dtype=float)
         sensor_values = np.array(
-            [_sensor_value(name, result.outputs[i], pack_u) for name in sensor_names],
+            [_sensor_value(name, result.outputs[i], pack_u, noise) for name in sensor_names],
             dtype=float,
         )
         distribution, verdict = guarded_step(

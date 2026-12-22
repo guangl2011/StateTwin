@@ -163,6 +163,19 @@ def build_g3_evidence_markdown(output: Mapping, *, cards: GateCards) -> str:
         "- **Evidence level:** every result below is E1 — simulation only, "
         "never real-world accuracy (AGENTS.md rule 11).",
         "",
+        "> **Run history.** The scored run below is the noise-injected holdout: "
+        "the feed draws the I02-3 declared sensor noise — one additive "
+        "Gaussian per sensor per step, at the wiring's published band — so "
+        "`interval_90_coverage` measures real interval calibration against "
+        "noisy observations. Two earlier demonstration runs stay on record, "
+        "each superseded in turn: the 2026-12-19 original (seed 20261219) "
+        "gave way to the 2026-12-21 propagation re-run because the scoring "
+        "path had treated the power module's measured case offset as "
+        "variance-free; the propagation re-run gives way to this run because "
+        "the feed then injected no sensor noise, so truth sat inside every "
+        "honest interval and coverage saturated (transformer 1.0000, power "
+        "module 0.9975).",
+        "",
         "## Holdout results",
         "",
         "| Pack | Device | Pack version | Runs | Verdict | Code version |",
