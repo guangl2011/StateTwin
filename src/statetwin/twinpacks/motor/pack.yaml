@@ -1,0 +1,23 @@
+# Declaration of record for the motor estimator pack (REQ-PCK-04, I08-2).
+name: motor-estimator
+version: 0.1.0
+device_type: motor
+evidence_level: E1
+domain:
+  # The tested operating range (model.py domain()): the full-torque
+  # rectangle of the thesis's measured Table 1 rows. Above 69.9 Hz only
+  # the 17.7 N*m level was measured — the loaded high-speed corner has no
+  # published data, so the light-load high-speed band (69.9-89.2 Hz at
+  # <= 17.7 N*m) is deliberately outside the declared range: running
+  # there is extrapolation, flagged by the engine's validity gate.
+  shaft_torque:
+    min: 0.0
+    max: 26.7
+  supply_frequency:
+    min: 10.6
+    max: 69.9
+  # The published heat runs sat at 22.5 degC ambient; the declared band
+  # around it is a stated assumption, not a measured range.
+  ambient_temperature:
+    min: 273.15
+    max: 313.15
