@@ -82,6 +82,52 @@ packs:
     # determinism of the sandbox. Engine pack's analogous exactness item
     # is extra_limit_violations_vs_fixed in `common`.)
     thermal_cycle_count_mismatch: {max: 0}
+  motor:
+    # Decision D-07 (I08-2), owner-approved as-is 2026-12-21. Reference
+    # device: ABB MBT112M, 4 kW / 380 V / 50 Hz TEFC squirrel-cage
+    # induction motor (nameplate 4 kW, 9 A, 1435 rpm) — the merged
+    # plant's machine (src/statetwin/sandbox/plants/motor.py, PR #60),
+    # whose constants are quoted from G. Kylander, "Thermal modelling of
+    # small cage induction motors", PhD thesis, Chalmers, 1995,
+    # ISBN 91-7197-061-4.
+    #
+    # REQ-MTR-01: the pack's two-node model (winding + frame, losses
+    # from load) must reproduce the seven-node plant's observable
+    # winding temperature — the conductor-length-weighted
+    # coil-sides/end-windings average — over a heating/cooling cycle.
+    # Basis: a four-parameter two-node fit against the merged plant at
+    # the worked-example point (48.8 Hz, 26.7 N*m, 90 min heating +
+    # 90 min cooling, 1 s steps) achieves 2.04 K RMSE and 5.55 K
+    # worst-sample (D-07 analysis, 2026-12-20). The 3.0 K / 8.0 K
+    # bounds add ~50 % margin over that measurement. Both are
+    # ENGINEERING CHOICES, not cited limits — marked LEAST CERTAIN;
+    # settled at scoring like the BESS G1 relaxation and the D-05
+    # 10 % tolerances.
+    two_node_curve_fit_rmse_k: {max: 3.0}      # LEAST CERTAIN
+    two_node_curve_fit_max_error_k: {max: 8.0} # LEAST CERTAIN
+    #
+    # Steady-state sanity check: the pack's winding temperature at
+    # thermal equilibrium must sit within the plant's own
+    # published-check bound. Citation: the plant's steady state is
+    # checked to 5 K of the thesis's Table 4(a) worked example
+    # (tests/physics/test_motor_plant.py; Kylander 1995 section 7.3,
+    # "in the order of 4 degC", plus discretisation margin). The
+    # estimator is held to the same 5 K.
+    steady_state_winding_temperature_error_k: {max: 5.0}
+    #
+    # REQ-PCK-05: the pack's standard test cycle closes its thermal
+    # energy ledger within 1 % — the spec's own bound, same gate the
+    # transformer and power-module packs carry.
+    energy_balance_closure_ratio: {max: 0.01}
+    #
+    # Common gates, pack-level override of coverage only: the motor
+    # pack publishes one hidden state (winding temperature) from three
+    # sensor channels, the narrowest sensor set of any pack; the bess
+    # precedent (relaxed to 0.60-0.95 at G1 after its holdout misses)
+    # is applied from the start rather than after a predicted miss.
+    # LEAST CERTAIN — settled by the first holdout run.
+    interval_90_coverage: {min: 0.60, max: 0.95}
+
   chiller:
     # Decision D-08 (I08-4), owner-approved as-is 2026-12-20. Reference
     # device: Carrier AquaForce 30XW-V160, variable-speed water-cooled
