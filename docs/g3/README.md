@@ -35,12 +35,18 @@ print(assemble_g3_evidence('/tmp/holdout.json', out_dir='docs/g3'))"
   random seed** in `HOLDOUT_SEED`. Builders never see the seed.
 - The checked-in `G3_EVIDENCE.md` was assembled from **demonstration
   runs** on the feature branch with locally drawn seeds, 100 runs per
-  pack — the 2026-12-19 original (seed 20261219) and the 2026-12-21
-  re-run after the scoring path began propagating a measured composed
+  pack. Three runs are on record, each superseded in turn: the
+  2026-12-19 original (seed 20261219) — superseded by the 2026-12-21
+  propagation re-run, whose scoring path propagates a measured composed
   offset's declared sensor band (the re-run's seed is not recorded
-  here — SANDBOX.md section 7). The demonstration runs prove the
-  pipeline and preview the shape of the evidence; **they are not the
-  gate run**. The reviewer's fresh-seed run on main replaces them
+  here — SANDBOX.md section 7); and the 2026-12-22 noise-injected
+  re-score — superseding the propagation re-run because the holdout
+  feed then injected no sensor noise, so coverage measured nothing
+  about calibration — which now draws the I02-3 declared sensor noise
+  into the measurement channel and is the scored demonstration run
+  (its seed is not recorded here either). The demonstration runs prove
+  the pipeline and preview the shape of the evidence; **they are not
+  the gate run**. The reviewer's fresh-seed run on main replaces them
   before the G3 decision.
 
 ## What the reviewer reads in the package

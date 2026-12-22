@@ -3,56 +3,31 @@
 Assembled from the holdout command's output and the I07 packs' model
 cards. The owner decides G3; this package only states the evidence.
 
-- **Holdout verdict (both packs):** fail
+- **Holdout verdict (both packs):** pass
 - **Judged by:** `acceptance/metrics.yaml` (status: provisional)
 - **Scenario sets:** secret-seeded holdout runs (SANDBOX.md section 7); the seed and the individual cases are not in this package.
 - **Evidence level:** every result below is E1 — simulation only, never real-world accuracy (AGENTS.md rule 11).
 
-> **2026-12-21 re-run (owner decision: propagation-based intervals).** The
-> tables below are from a fresh 100-run demonstration holdout after the
-> scoring path stopped treating a measured composed offset as
-> variance-free: the power module's junction interval now propagates the
-> declared 0.5 K case-sensor band in quadrature with the filter posterior,
-> and the transformer's interval is unchanged (it was already the exact
-> posterior propagation — its ambient offset is a scenario-known quantity,
-> not a sensor). **The coverage miss persists and is reported as a miss.**
-> Original demonstration run (2026-12-19, seed 20261219, before the
-> change), for comparison:
->
-> | Pack | interval_90_coverage median (old → new) | RMSE median (old → new) |
-> |---|---|---|
-> | `transformer` | 0.9997 → 1.0000 | 0.06658 K → 0.06179 K |
-> | `power_module` | 0.9943 → 0.9975 | 0.5307 K → 0.5289 K |
->
-> The power module's scored interval widened (posterior ≈0.17 K →
-> ≈0.53 K, the quadrature of the posterior and the declared case band),
-> so its coverage moved slightly further above the 0.95 maximum; the
-> transformer's interval did not move. On this holdout feed the plants'
-> outputs are fed as measurements uncorrupted (no I02-3 sensor noise is
-> injected), and both packs' models track those plants to millikelvin
-> scale — so any interval honest about the declared sensor bands
-> over-covers. Settling the miss (a coverage-band relaxation, the
-> bess-precedent path, or injecting I02-3 sensor noise into the holdout
-> feed) is an owner decision; no gate was weakened here.
+> **Run history.** The scored run below is the noise-injected holdout: the feed draws the I02-3 declared sensor noise — one additive Gaussian per sensor per step, at the wiring's published band — so `interval_90_coverage` measures real interval calibration against noisy observations. Two earlier demonstration runs stay on record, each superseded in turn: the 2026-12-19 original (seed 20261219) gave way to the 2026-12-21 propagation re-run because the scoring path had treated the power module's measured case offset as variance-free; the propagation re-run gives way to this run because the feed then injected no sensor noise, so truth sat inside every honest interval and coverage saturated (transformer 1.0000, power module 0.9975).
 
 ## Holdout results
 
 | Pack | Device | Pack version | Runs | Verdict | Code version |
 |---|---|---|---|---|---|
-| `power_module` | power_module | 0.1.0 | 100 | fail | 0.0.1 |
-| `transformer` | transformer | 0.1.0 | 100 | fail | 0.0.1 |
+| `power_module` | power_module | 0.1.0 | 100 | pass | 0.0.1 |
+| `transformer` | transformer | 0.1.0 | 100 | pass | 0.0.1 |
 
-## `power_module` — power-module-estimator (power_module) — verdict: fail
+## `power_module` — power-module-estimator (power_module) — verdict: pass
 
 | Metric | Median | Worst 10% of runs | Target | Status | Note |
 |---|---|---|---|---|---|
-| `junction_temperature_max_rmse` | 0.5289 | 0.5567 | — | unmeasured | acceptance/metrics.yaml sets no target for this metric |
-| `junction_temperature_max_rmse_k` | 0.5289 | 0.5567 | — | unmeasured | acceptance/metrics.yaml sets no target for this metric |
-| `interval_90_coverage` | 0.9975 | 0.9958 | ≥0.85 ≤0.95 | MISS | median 0.9975 exceeds the maximum 0.95; worst 10% of runs 0.995833 exceeds the maximum 0.95 |
+| `junction_temperature_max_rmse` | 0.7316 | 0.7728 | — | unmeasured | acceptance/metrics.yaml sets no target for this metric |
+| `junction_temperature_max_rmse_k` | 0.7316 | 0.7728 | — | unmeasured | acceptance/metrics.yaml sets no target for this metric |
+| `interval_90_coverage` | 0.9117 | 0.9073 | ≥0.85 ≤0.95 | pass | the median and the worst 10% of runs meet the target |
 | `false_abstention` | 0 | 0 | ≤0.05 | pass | the median and the worst 10% of runs meet the target |
+| `out_of_range_flagged` | 1 | 1 | ≥0.95 | pass | the median and the worst 10% of runs meet the target |
 | `traceable_outputs` | 1 | 1 | ≥1 | pass | the median and the worst 10% of runs meet the target |
 | `holdout_runs_per_pack` | 100 | 100 | ≥100 | pass | the median and the worst 10% of runs meet the target |
-| `out_of_range_flagged` | — | — | — | unmeasured | the scenario set produced no value for this target |
 | `extra_limit_violations_vs_fixed` | — | — | — | unmeasured | the scenario set produced no value for this target |
 | `junction_temperature_max_c` | — | — | — | unmeasured | the scenario set produced no value for this target |
 | `zth_curve_relative_error` | — | — | — | unmeasured | the scenario set produced no value for this target — the target itself is marked LEAST CERTAIN (D-05) |
@@ -86,13 +61,13 @@ cards. The owner decides G3; this package only states the evidence.
 - **Rainflow counting needs the closed window** — Cycle counting is exact only over a completed history: the ranges still open at the window's end count as half cycles and their classification can change when more points arrive. The published counts are window-relative; a different window shifts individual counts while the total over a closed history is invariant. 
   (evidence: ASTM E1049-85 section 5.4.4.1 step 6; I07-4 rainflow.py)
 
-## `transformer` — transformer-estimator (transformer) — verdict: fail
+## `transformer` — transformer-estimator (transformer) — verdict: pass
 
 | Metric | Median | Worst 10% of runs | Target | Status | Note |
 |---|---|---|---|---|---|
-| `hot_spot_temperature_rmse` | 0.06179 | 0.1038 | — | unmeasured | acceptance/metrics.yaml sets no target for this metric |
-| `hot_spot_temperature_rmse_k` | 0.06179 | 0.1038 | ≤3 | pass | the median and the worst 10% of runs meet the target |
-| `interval_90_coverage` | 1 | 0.9994 | ≥0.85 ≤0.95 | MISS | median 1 exceeds the maximum 0.95; worst 10% of runs 0.999417 exceeds the maximum 0.95 |
+| `hot_spot_temperature_rmse` | 1.557 | 1.588 | — | unmeasured | acceptance/metrics.yaml sets no target for this metric |
+| `hot_spot_temperature_rmse_k` | 1.557 | 1.588 | ≤3 | pass | the median and the worst 10% of runs meet the target |
+| `interval_90_coverage` | 0.9337 | 0.9272 | ≥0.85 ≤0.95 | pass | the median and the worst 10% of runs meet the target |
 | `false_abstention` | 0 | 0 | ≤0.05 | pass | the median and the worst 10% of runs meet the target |
 | `traceable_outputs` | 1 | 1 | ≥1 | pass | the median and the worst 10% of runs meet the target |
 | `holdout_runs_per_pack` | 100 | 100 | ≥100 | pass | the median and the worst 10% of runs meet the target |
