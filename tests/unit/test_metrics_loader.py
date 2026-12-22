@@ -43,6 +43,16 @@ def test_loads_the_real_metrics_file():
     assert chiller["cop_interval_degraded_half_width_ratio"].min == 0.01
     assert chiller["conditioned_residual_cop_relative_rmse"].max == 0.02
     assert chiller["condenser_fouling_factor_relative_error"].max == 0.10
+    # Decision D-07 (I08-2), owner-approved as-is 2026-12-21.
+    motor = targets.targets_for_pack("motor")
+    assert motor["two_node_curve_fit_rmse_k"].max == 3.0
+    assert motor["two_node_curve_fit_max_error_k"].max == 8.0
+    assert motor["steady_state_winding_temperature_error_k"].max == 5.0
+    assert motor["energy_balance_closure_ratio"].max == 0.01
+    # The motor pack overrides the common coverage band from the start
+    # (bess precedent, D-07).
+    assert motor["interval_90_coverage"].min == 0.60
+    assert motor["interval_90_coverage"].max == 0.95
     assert targets.common["interval_90_coverage"].min == 0.85
     assert targets.common["interval_90_coverage"].max == 0.95
 
