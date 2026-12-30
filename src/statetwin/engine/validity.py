@@ -22,6 +22,7 @@ Deterministic and pure: `classify` draws nothing and mutates nothing.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from types import MappingProxyType
@@ -32,6 +33,11 @@ from statetwin.contracts import Interval, StateDistribution, Validity
 from statetwin.engine.ukf import FilterDiverged, UnscentedKalmanFilter
 
 __all__ = ["ValidityPolicy", "ValidityVerdict", "classify", "guarded_step"]
+
+
+# How far ahead of the engine's clock a timestamp may be before the input age is
+# treated as impossible. An assumption: ordinary clock jitter between machines.
+_CLOCK_TOLERANCE_S = 1.0
 
 
 def _frozen(mapping: Mapping[str, Interval] | Mapping[str, float]) -> Mapping:
@@ -95,6 +101,11 @@ def classify(
     strongest refusal to the weakest: abstain reasons first, then the
     extrapolated flag, then a clean `in_domain`.
     """
+    if input_age_s is not None and not input_age_s >= -_CLOCK_TOLERANCE_S:
+        return ValidityVerdict(
+            Validity.ABSTAIN, f"the input age is not possible ({input_age_s:g} s); check the clocks"
+        )
+
     # REQ-ENG-03, reason 1: inputs missing longer than the pack allows.
     if policy.max_input_age_s is not None and (
         input_age_s is None or input_age_s > policy.max_input_age_s
@@ -106,7 +117,17 @@ def classify(
             f"({policy.max_input_age_s:g} s)",
         )
 
+    # An input the pack declares but nobody supplied is missing, however
+    # healthy the others look.
+    absent = [name for name in policy.input_ranges if name not in inputs]
+    if absent:
+        return ValidityVerdict(
+            Validity.ABSTAIN, f"required inputs are missing: {', '.join(sorted(absent))}"
+        )
+
     for name, value in inputs.items():
+        if not math.isfinite(value):
+            return ValidityVerdict(Validity.ABSTAIN, f"input '{name}' is not a finite number")
         # An input the tested domain does not even name cannot be judged
         # in_domain; treating it as known would invent coverage.
         if name not in policy.input_ranges:
@@ -126,6 +147,11 @@ def classify(
 
     # REQ-ENG-03, reason 2: state uncertainty beyond the pack's limit.
     state_std = state_std or {}
+    for name, std in state_std.items():
+        if not math.isfinite(std):
+            return ValidityVerdict(
+                Validity.ABSTAIN, f"the uncertainty of state '{name}' is not a finite number"
+            )
     for name, ceiling in policy.max_state_std.items():
         if name not in state_std:
             return ValidityVerdict(
@@ -171,6 +197,12 @@ def guarded_step(
     re-raised: only divergence is converted into an abstain, because an
     abstain that hid a bug would be a confident wrong silence.
     """
+    # Checked before the step: a bad reading must not enter the filter, and the
+    # filter stays usable when good readings return.
+    if not np.all(np.isfinite(u)):
+        return None, ValidityVerdict(Validity.ABSTAIN, "an input is not a finite number")
+    if not np.all(np.isfinite(measurement)):
+        return None, ValidityVerdict(Validity.ABSTAIN, "a sensor reading is not a finite number")
     try:
         filt.step(u, dt, measurement)
     except FilterDiverged as error:
