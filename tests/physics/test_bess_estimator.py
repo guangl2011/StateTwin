@@ -9,7 +9,7 @@ integration (TEST_PLAN section 2):
 1. The analytical constant-current solution. For constant current I and
    ambient temperature, every state has a closed form:
 
-      SOC(t) = SOC0 - I*t / (3600 * Q_As)
+      SOC(t) = SOC0 - I*t / Q_As
       V1(t)  = I*R1 + (V1_0 - I*R1) * exp(-t / (R1*C1))
 
    The V1 ODE does not depend on temperature, so its closed form holds on
@@ -82,7 +82,7 @@ def _analytic_states(
     q_as, r0, r1, c1, c_core, c_surface, rcs, rsa = p[:8]
     soc0, v1_0, tc0, ts0 = x0
 
-    soc = soc0 - current * t / (3600.0 * q_as)
+    soc = soc0 - current * t / q_as
     # V1 held at its steady state I*R1 keeps the heat input q constant, which
     # is what the closed-form thermal solution below requires.
     v1 = np.full_like(t, current * r1)

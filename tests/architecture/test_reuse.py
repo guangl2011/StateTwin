@@ -27,6 +27,12 @@ a known limitation, as the ``acceptance/metrics.yaml`` bess comment
 directs. The card is documentation of the pack, not model code; the
 digest below is its I05-7 content.
 
+Second deliberate change (2026-12-30): ``model.py`` divided the current by
+3600 twice, so charge moved 3600 times too slowly. The equation in
+``model.py`` and its statement in ``model_card.py`` were corrected and both
+digests regenerated. tests/physics/test_bess_charge_balance.py proves the
+rate from plain arithmetic.
+
 The self-verification tests follow ``test_readonly.py``: synthetic
 violations in ``tmp_path`` prove the check would really fail.
 
@@ -56,8 +62,8 @@ BESS_PACK = REPO / "src" / "statetwin" / "twinpacks" / "bess"
 BESS_BASELINE: dict[str, str] = {
     "OBSERVABILITY.md": "b69ecc58f637fdd4e0b3da7e03bfd1a1e68bb6650fc06fbae493d009e5237040",
     "__init__.py": "9abf3ed3d33ec8c5bf48b1bbdea4b7baf43256ef447a3147a97f8badf89b2054",
-    "model.py": "66aeecddbbc07b92d695678c8f0a341a8de7a5b2bab68ca4226f88f875c7b05c",
-    "model_card.py": "06a2011adefd941b0a95b4950e6c37f892af90ff4670ba723df07ce20a7a62fb",
+    "model.py": "4a4bd93d2d8e05fe7e50cdcf235b7caf04194001db79102a0a0059fafeeab2ca",
+    "model_card.py": "6a056b41ef42604c37da37f969037d3b03c2492f4755eca64284ca354456f8e3",
     "module.py": "21bcac855893498836ddff2bb95bbf1863ad21c12f178810d7eea93a14bee465",
     "observability.py": "567b111229b435509acfbe59f24a4761e1569f4216fe50b2be80f2324e3335d4",
     "pack.yaml": "07afff2a1cb06fdb485d96460f882b74a1a9778b410e16b1a7e280661f651e55",

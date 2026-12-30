@@ -2,7 +2,7 @@
 
 Spec 5.1, discharge current positive:
 
-    dSOC/dt = -I / (3600 * Q_Ah)
+    dSOC/dt = -I / Q        (Q = capacity_as, already in A*s)
     dV1/dt  = -V1/(R1*C1) + I/C1
     V       = OCV(SOC, Tc) - V1 - I*R0
     q       = I^2*R0 + V1^2/R1
@@ -165,7 +165,7 @@ class BatteryEstimatorPack:
             q_heat = current**2 * r0 + v1**2 / r1
             return np.array(
                 [
-                    -current / (3600.0 * capacity_as),
+                    -current / capacity_as,
                     -v1 / (r1 * c1) + current / c1,
                     (q_heat - (t_core - t_surface) / rcs) / c_core,
                     ((t_core - t_surface) / rcs - (t_surface - t_amb) / rsa) / c_surface,
