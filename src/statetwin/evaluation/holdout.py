@@ -45,7 +45,6 @@ import os
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
-from functools import wraps
 from pathlib import Path
 from statistics import NormalDist
 
@@ -160,36 +159,6 @@ class Prior:
 
     std: float
     mean: float | None = None
-
-
-def _boundary_safe_predict(
-    predict: Callable[[np.ndarray, np.ndarray, float], np.ndarray],
-) -> Callable[[np.ndarray, np.ndarray, float], np.ndarray]:
-    """Wrap a pack's predict so sigma-point probes at a state boundary are evaluated there.
-
-    A UKF's sigma points probe the state space around the posterior mean. When a
-    state sits at a hard physical boundary — the transformer's temperature rises
-    legitimately hug zero at light load — the spread probes cross it by
-    hairwidths (fractions of a millikelvin), and the pack's own step guard
-    honestly refuses every non-physical point, which kills the run. Clamping a
-    hairwidth-negative probe to the boundary evaluates the model AT the boundary,
-    which the model defines (its step is right-continuous there: zero load gives
-    zero rise targets, so the map is continuous from the right at 0 — the pack's
-    tests prove contact). The clamps stay within the quadrature's own quadrature
-    tolerance, so the integrals the UKF computes are unchanged to the digits it
-    keeps. A grossly negative probe still reaches the pack's guard and re-raises:
-    that is the pack's honesty about a non-physical state, never silenced here.
-
-    This wraps the holdout runner's predict only — the packs and the engine are
-    untouched, and every other caller of pack.step keeps the strict guard.
-    """
-
-    @wraps(predict)
-    def wrapped(x: np.ndarray, u: np.ndarray, dt: float) -> np.ndarray:
-        x = np.asarray(x, dtype=float)
-        return predict(np.maximum(x, 0.0), u, dt)
-
-    return wrapped
 
 
 @dataclass(frozen=True)
@@ -1167,7 +1136,6 @@ def _run_scenario(
     predict, measure = pack_callables(
         pack, parameters, sensor_channels=list(wiring.sensor_channels)
     )
-    predict = _boundary_safe_predict(predict)
     policy = ValidityPolicy(input_ranges=domain.input_ranges)
     # The sensors' noise stream: spawned from the run's own seed, disjoint
     # from the plant's truth stream (the runner draws from the raw seed),

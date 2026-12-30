@@ -54,9 +54,26 @@ def pack_callables(
     a pack may echo deterministic state channels there; the choice is
     configuration, not pack-specific engine code. The default uses every
     channel.
+
+    A pack may declare `probe_floor`: per state, `(floor, slack)` or None.
+    The filter's sigma points spread around the mean, so near a physical
+    floor some of them fall below it although the state itself does not. A
+    point within `slack` of the floor is evaluated at the floor; anything
+    lower goes to the pack unchanged, so its own guard still refuses it. A
+    state without a declared floor is never altered.
     """
+    floors = [
+        (index, *bound)
+        for index, bound in enumerate(getattr(pack, "probe_floor", ()))
+        if bound is not None
+    ]
 
     def predict(x: np.ndarray, u: np.ndarray, dt: float) -> np.ndarray:
+        if floors:
+            x = np.array(x, dtype=float)
+            for index, floor, slack in floors:
+                if floor - slack <= x[index] < floor:
+                    x[index] = floor
         return np.asarray(pack.step(x, u, p, dt), dtype=float)
 
     def measure(x: np.ndarray, u: np.ndarray) -> np.ndarray:
