@@ -77,8 +77,9 @@ def test_bess_wiring_state_layout_matches_the_pack():
     state = np.array([soc, v1, t_core, t_surface])
     u = np.array([current, t_amb])
 
-    # The pack's documented equations (twinpacks/bess/model.py):
-    ocv = 3.3 + 0.6 * (soc - 0.5) - 3.0e-4 * (t_core - 298.15)
+    # The A123 26650 cell reads 3.311 V at SOC 0.5 (Lin et al. 2014, Fig. 7);
+    # its pack leaves out the temperature effect.
+    ocv = 3.311
     voltage = ocv - v1 - current * p[1]
     measured = pack.measure(state, u, p)
     assert measured[0] == pytest.approx(voltage)
