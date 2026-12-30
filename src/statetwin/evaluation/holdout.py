@@ -366,12 +366,6 @@ _BESS_SEGMENTS = 8
 _BESS_DURATION_S = 3600.0
 _BESS_STEP_S = 1.0
 
-# The sandbox reference cell's nameplate capacity (Prada2013, shared with the
-# plant as nameplate data — the one thing the simulator and the estimator
-# share). The pack's BatteryConfig default models a 100 Ah module; against
-# the 2.3 Ah cell that would make coulomb counting incomparable.
-_BESS_CELL_CAPACITY_AS = 2.3 * 3600.0
-
 
 def sample_bess_scenarios(seed: int, runs: int) -> list[HoldoutScenario]:
     """Expand the holdout seed into `runs` battery scenarios.
@@ -414,10 +408,17 @@ def bess_wiring() -> HoldoutWiring:
 
     Stated choices (reviewed against SANDBOX.md section 7):
 
-    - Capacity is the reference cell's nameplate (see the constant above);
-      every other pack parameter stays at its sourced default.
-    - measurement_std is the sensors' published noise (the regression
-      scenarios' sensor sections: 0.002 V, 0.3 K).
+    - The pack uses the published values of the A123 26650 cell
+      (twinpacks/bess/cells.py), not values read from the simulator.
+    - Surface temperature: the sensor's published noise, 0.3 K.
+    - Terminal voltage: the sensor noise (0.002 V) is tiny next to the voltage
+      curve's own error. Two published LFP cells, Lin 2014 and the simulator's
+      Prada 2013, differ by about 0.05 V. That error stays the same all run, so
+      repeated samples must not average it away: 0.05 V * sqrt(3600 samples)
+      = 3 V per sample.
+    - Surface process noise: cooling depends on the installation (band 3.0 on
+      3.19 K/W). At 25 K above or below ambient that is about 1.5 K/s on a
+      4.5 J/K surface. Checked on public development seeds, never a gate seed.
     - process_std is the per-step model-mismatch allowance, stated here:
       coulomb counting is exact given the known current; the polarisation
       and thermal states get the stated slack.
@@ -425,14 +426,11 @@ def bess_wiring() -> HoldoutWiring:
       temperature; the wiring adds wide, stated priors for the hidden
       states. A wide start is the correct answer while the filter converges.
     """
-    from statetwin.twinpacks.bess import BatteryConfig, BatteryEstimatorPack
-
-    def pack_factory() -> BatteryEstimatorPack:
-        return BatteryEstimatorPack(BatteryConfig(capacity_as=_BESS_CELL_CAPACITY_AS))
+    from statetwin.twinpacks.bess.cells import a123_26650_pack
 
     return HoldoutWiring(
         name="bess",
-        pack_factory=pack_factory,
+        pack_factory=a123_26650_pack,
         plant_name="battery",
         sample_scenarios=sample_bess_scenarios,
         filter_settings=FilterSettings(
@@ -440,9 +438,9 @@ def bess_wiring() -> HoldoutWiring:
                 "soc": 1e-7,
                 "V1": 1e-3,
                 "cell_core_temperature": 0.05,
-                "surface_temperature": 0.05,
+                "surface_temperature": 1.5,
             },
-            measurement_std={"terminal_voltage": 0.002, "surface_temperature": 0.3},
+            measurement_std={"terminal_voltage": 3.0, "surface_temperature": 0.3},
         ),
         # The pack's documented state layout: x = [soc, V1, Tc, Ts].
         state_names=("soc", "V1", "cell_core_temperature", "surface_temperature"),

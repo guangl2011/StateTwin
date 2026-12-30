@@ -16,9 +16,10 @@ State x = [soc, V1, Tc, Ts]; inputs u = [I, Tamb]; parameters p (in order):
 
 capacity_as is the cell capacity in A*s (SI, AGENTS.md rule 7); `ocv_mid`
 is the open-circuit voltage at SOC 0.5 and the reference temperature. The
-OCV is a linear placeholder — honest but crude. I03-3 records every
-parameter's provenance and uncertainty in twinpacks/bess/parameters.py
-(REQ-PCK-02); a cited LFP curve can replace the placeholder later.
+default OCV is a linear placeholder — honest but crude. A config may give a
+measured `ocv_curve` instead; twinpacks/bess/cells.py holds one real cell.
+I03-3 records every parameter's provenance and uncertainty in
+twinpacks/bess/parameters.py (REQ-PCK-02).
 
 The simulator (I03-1) is separate code by design: this pack shares nothing
 with it but the nameplate data (LFP, 100 Ah, 2.5/3.2/3.65 V limits).
@@ -29,7 +30,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 
 import numpy as np
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from statetwin.contracts import (
     Asset,
@@ -41,7 +42,7 @@ from statetwin.contracts import (
     StateDistribution,
 )
 from statetwin.twinpacks import Parameter
-from statetwin.twinpacks.bess.parameters import load_sourced_parameters
+from statetwin.twinpacks.bess.parameters import SourcedParameter, load_sourced_parameters
 
 # Evidence level E1: validated only against its own analytical solution
 # (AGENTS.md rule 11). The model card (I03-8) carries the full statement.
@@ -76,6 +77,22 @@ class BatteryConfig(BaseModel):
     d_ocv_d_soc: float = _OCV_SPAN_V
     d_ocv_d_t: float = _D_OCV_D_T
     t_ref: float = 298.15
+    # Measured (SOC, volts) points. When given, they replace the straight line.
+    ocv_curve: tuple[tuple[float, float], ...] | None = None
+
+    @field_validator("ocv_curve")
+    @classmethod
+    def _usable_curve(cls, curve):
+        if curve is None:
+            return None
+        points = np.asarray(curve, dtype=float)
+        if len(points) < 2 or not np.all(np.isfinite(points)):
+            raise ValueError("ocv_curve needs at least two finite points")
+        if points[0, 0] != 0.0 or points[-1, 0] != 1.0 or np.any(np.diff(points[:, 0]) <= 0):
+            raise ValueError("ocv_curve must run from SOC 0 to SOC 1, strictly increasing")
+        if np.any(np.diff(points[:, 1]) < 0):
+            raise ValueError("ocv_curve voltage must not fall as SOC rises")
+        return curve
 
     @model_validator(mode="after")
     def _physical(self) -> BatteryConfig:
@@ -108,11 +125,18 @@ class BatteryEstimatorPack:
 
     info: PackInfo = _INFO
 
-    def __init__(self, config: BatteryConfig | None = None) -> None:
+    def __init__(
+        self,
+        config: BatteryConfig | None = None,
+        *,
+        parameter_table: Mapping[str, SourcedParameter] | None = None,
+    ) -> None:
         self._config = config or BatteryConfig()
+        curve = self._config.ocv_curve
+        self._curve = None if curve is None else np.asarray(curve, dtype=float).T
         # REQ-PCK-02: the sourced table is validated here, at pack load time,
         # so an entry without a source can never reach the engine.
-        self._parameters = load_sourced_parameters(self._config)
+        self._parameters = load_sourced_parameters(self._config, parameter_table)
 
     def config(self) -> BatteryConfig:
         return self._config
@@ -150,6 +174,13 @@ class BatteryEstimatorPack:
                 "battery-estimator pack needs a surface_temperature measurement to start"
             )
         return StateDistribution(names=["surface_temperature"], mean=[temps[0]], std=[0.5])
+
+    def _voltage(self, x: np.ndarray, u: np.ndarray, p: np.ndarray) -> float:
+        ocv = _open_circuit_voltage(x[0], x[2], p)
+        if self._curve is not None:
+            # p's ocv_mid is the level at SOC 0.5; the curve adds its shape.
+            ocv += np.interp(x[0], *self._curve) - np.interp(0.5, *self._curve)
+        return float(ocv - x[1] - u[0] * p[1])
 
     def step(self, x, u, p, dt: float):
         if dt <= 0:
@@ -189,14 +220,14 @@ class BatteryEstimatorPack:
         x = np.asarray(x, dtype=float)
         u = np.asarray(u, dtype=float)
         p = np.asarray(p, dtype=float)
-        v = _open_circuit_voltage(x[0], x[2], p) - x[1] - u[0] * p[1]
+        v = self._voltage(x, u, p)
         return np.array([v, x[3], x[0], x[2]])
 
     def outputs(self, x, u, p) -> Mapping[str, float]:
         x = np.asarray(x, dtype=float)
         u = np.asarray(u, dtype=float)
         p = np.asarray(p, dtype=float)
-        v = _open_circuit_voltage(x[0], x[2], p) - x[1] - u[0] * p[1]
+        v = self._voltage(x, u, p)
         return {
             "terminal_voltage": float(v),
             "surface_temperature": float(x[3]),

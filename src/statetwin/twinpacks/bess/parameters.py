@@ -24,6 +24,8 @@ from pydantic import Field, field_validator
 from statetwin.twinpacks import Parameter
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from statetwin.twinpacks.bess.model import BatteryConfig
 
 
@@ -167,13 +169,15 @@ PARAMETER_TABLE: dict[str, SourcedParameter] = {
 _VALUE_FIELD = {"capacity": "capacity_as"}
 
 
-def load_sourced_parameters(config: BatteryConfig) -> dict[str, SourcedParameter]:
+def load_sourced_parameters(
+    config: BatteryConfig, table: Mapping[str, SourcedParameter] | None = None
+) -> dict[str, SourcedParameter]:
     """The pack's parameters from the sourced table, valued from `config`.
 
     Provenance and uncertainty describe the I03-2 defaults; a custom config
     changes the value, not where it came from. A table entry without a
     source raises here — pack construction calls this, so the failure is at
-    load time (REQ-PCK-02).
+    load time (REQ-PCK-02). `table` is for a cell with sources of its own.
     """
     return {
         name: SourcedParameter(
@@ -182,5 +186,5 @@ def load_sourced_parameters(config: BatteryConfig) -> dict[str, SourcedParameter
             uncertainty=entry.uncertainty,
             source=entry.source,
         )
-        for name, entry in PARAMETER_TABLE.items()
+        for name, entry in (PARAMETER_TABLE if table is None else table).items()
     }

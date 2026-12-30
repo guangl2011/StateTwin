@@ -33,6 +33,10 @@ Second deliberate change (2026-12-30): ``model.py`` divided the current by
 digests regenerated. tests/physics/test_bess_charge_balance.py proves the
 rate from plain arithmetic.
 
+Third deliberate change (2026-12-30): ``cells.py`` adds a real cell with
+published values, and ``model.py``, ``module.py`` and ``parameters.py`` accept
+its measured voltage curve. The default pack's equations are unchanged.
+
 The self-verification tests follow ``test_readonly.py``: synthetic
 violations in ``tmp_path`` prove the check would really fail.
 
@@ -62,12 +66,13 @@ BESS_PACK = REPO / "src" / "statetwin" / "twinpacks" / "bess"
 BESS_BASELINE: dict[str, str] = {
     "OBSERVABILITY.md": "b69ecc58f637fdd4e0b3da7e03bfd1a1e68bb6650fc06fbae493d009e5237040",
     "__init__.py": "9abf3ed3d33ec8c5bf48b1bbdea4b7baf43256ef447a3147a97f8badf89b2054",
-    "model.py": "4a4bd93d2d8e05fe7e50cdcf235b7caf04194001db79102a0a0059fafeeab2ca",
+    "cells.py": "9f80d75df1234afce24d92874810329d78c59c476db44b43a403f56fc629d1b8",
+    "model.py": "87b49bfc3b5c79f46059b406c47f5b6cb899d58065b0641110108106f2eb37a9",
     "model_card.py": "6a056b41ef42604c37da37f969037d3b03c2492f4755eca64284ca354456f8e3",
-    "module.py": "21bcac855893498836ddff2bb95bbf1863ad21c12f178810d7eea93a14bee465",
+    "module.py": "fedd23a7f2fc8cc1b96f8f6bfbcc1706330d0fb92ed536ac8186ff82fe416982",
     "observability.py": "567b111229b435509acfbe59f24a4761e1569f4216fe50b2be80f2324e3335d4",
     "pack.yaml": "07afff2a1cb06fdb485d96460f882b74a1a9778b410e16b1a7e280661f651e55",
-    "parameters.py": "5f885536b2a65824b35b022eb8f9474f374da85a051806717300df1ffbf1ba2b",
+    "parameters.py": "bf3af6a2e2ffa2750edf7c9de37b3e0facc0bc89fc662c1899fffe3eaefecf98",
     "power_limits.py": "9641b51da133b756858573e29f2196b4f7dfe3dff1df0bd79cbc5f90e1e8e1e8",
 }
 
