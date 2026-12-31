@@ -236,7 +236,7 @@ def model_card(pack: BatteryEstimatorPack) -> ModelCard:
         ),
         model_form=(
             "Equivalent circuit with two thermal nodes (spec 5.1), discharge "
-            "current positive: dSOC/dt = -I/(3600*Q_Ah); dV1/dt = -V1/(R1*C1) "
+            "current positive: dSOC/dt = -I/Q with Q in A*s; dV1/dt = -V1/(R1*C1) "
             "+ I/C1; V = OCV(SOC, Tc) - V1 - I*R0; q = I^2*R0 + V1^2/R1; "
             "Cc*dTc/dt = q - (Tc - Ts)/Rcs; Cs*dTs/dt = (Tc - Ts)/Rcs - "
             "(Ts - Tamb)/Rsa. Integrated with RK4. The OCV is a linear "

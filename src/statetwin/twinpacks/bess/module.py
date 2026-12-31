@@ -193,6 +193,7 @@ class ModuleEstimatorPack:
             d_ocv_d_soc=base.d_ocv_d_soc,
             d_ocv_d_t=base.d_ocv_d_t,
             t_ref=base.t_ref,
+            ocv_curve=base.ocv_curve,
         )
 
     def config(self) -> ModuleConfig:

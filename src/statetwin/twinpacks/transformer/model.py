@@ -99,6 +99,12 @@ class TransformerEstimatorPack:
 
     info: PackInfo = _INFO
 
+    # Both states are temperature rises, which cannot be negative. At light
+    # load the winding rise is near zero, so filter probes dip below it: up to
+    # 5.6 K in 12 simulated runs with the holdout's 3 K process noise. The
+    # 10 K slack is an assumption: about three times that noise.
+    probe_floor: tuple[tuple[float, float], ...] = ((0.0, 10.0), (0.0, 10.0))
+
     def __init__(self, config: TransformerConfig | None = None) -> None:
         self._config = config or TransformerConfig()
         self._sensorless = False

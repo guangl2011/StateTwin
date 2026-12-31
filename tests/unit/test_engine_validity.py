@@ -218,3 +218,72 @@ def test_bess_pack_flags_an_overcurrent_run_as_extrapolated():
     )
     assert verdict.validity is Validity.EXTRAPOLATED
     assert "current" in verdict.reason
+
+
+# -- bad data must never look healthy ---------------------------------------
+
+
+def _two_input_policy(**overrides) -> ValidityPolicy:
+    return ValidityPolicy(
+        input_ranges={
+            "current": Interval(lower=-50.0, upper=100.0),
+            "ambient_temperature": Interval(lower=233.15, upper=323.15),
+        },
+        **overrides,
+    )
+
+
+@pytest.mark.req("REQ-ENG-03")
+@pytest.mark.parametrize("inputs", [{}, {"current": 10.0}])
+def test_a_declared_input_that_is_absent_abstains(inputs):
+    verdict = classify(_two_input_policy(), inputs=inputs)
+    assert verdict.validity is Validity.ABSTAIN
+    assert "ambient_temperature" in verdict.reason
+
+
+@pytest.mark.req("REQ-ENG-03")
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), float("-inf")])
+def test_a_non_finite_input_abstains(bad):
+    verdict = classify(_two_input_policy(), inputs={"current": bad, "ambient_temperature": 298.0})
+    assert verdict.validity is Validity.ABSTAIN
+    assert "current" in verdict.reason
+
+
+@pytest.mark.req("REQ-ENG-03")
+def test_a_non_finite_uncertainty_abstains_even_without_a_ceiling():
+    verdict = classify(
+        _two_input_policy(),
+        inputs={"current": 1.0, "ambient_temperature": 298.0},
+        state_std={"soc": float("nan")},
+    )
+    assert verdict.validity is Validity.ABSTAIN
+    assert "soc" in verdict.reason
+
+
+@pytest.mark.req("REQ-ENG-03")
+@pytest.mark.parametrize("age", [-60.0, float("nan")])
+def test_an_impossible_input_age_abstains(age):
+    verdict = classify(
+        _two_input_policy(),
+        inputs={"current": 1.0, "ambient_temperature": 298.0},
+        input_age_s=age,
+    )
+    assert verdict.validity is Validity.ABSTAIN
+    assert "age" in verdict.reason
+
+
+@pytest.mark.req("REQ-ENG-03")
+def test_a_nan_reading_abstains_and_leaves_the_filter_untouched():
+    filt = bess_filter(bess_pack())
+    before = filt.mean.copy()
+    distribution, verdict = guarded_step(
+        filt,
+        u=np.array([10.0, 298.15]),
+        dt=1.0,
+        measurement=np.array([float("nan"), 298.15]),
+        policy=_two_input_policy(),
+        inputs={"current": 10.0, "ambient_temperature": 298.15},
+    )
+    assert distribution is None
+    assert verdict.validity is Validity.ABSTAIN
+    np.testing.assert_array_equal(filt.mean, before)

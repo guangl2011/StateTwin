@@ -134,3 +134,20 @@ def test_no_token_in_any_response_body(token_server):
     ]:
         _, body = get(token_server, path, headers=headers)
         assert TOKEN.encode() not in body
+
+
+@pytest.mark.req("REQ-SVC-02")
+def test_a_non_ascii_token_is_unauthorised_not_a_crash(token_server):
+    # Header bytes arrive decoded as latin-1; comparing them as str raises.
+    status, _ = get(token_server, "/v1/assets", headers={"Authorization": "Bearer t\u00f6ken"})
+    assert status == 401
+
+
+@pytest.mark.req("REQ-SVC-01")
+def test_an_encoded_asset_id_reaches_the_store_decoded():
+    from statetwin.service.app import _match
+
+    # The adapters quote ids so an odd one stays a single path segment.
+    matched = _match("/v1/assets/unit%201%2FA/estimates")
+    assert matched is not None
+    assert matched[1] == "unit 1/A"

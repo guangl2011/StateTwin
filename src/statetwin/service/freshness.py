@@ -194,11 +194,19 @@ class StallGuard:
         self._clear(asset_id, "margins")
         now = self._now()
         # A margin carries no validity of its own; the honest degradation is
-        # to stop serving it — an old headroom must never look current.
+        # to stop serving it — an old headroom must never look current. It also
+        # does not name its estimate, so a margin is withheld when any estimate
+        # from the same model and data window abstains or has expired.
+        unsound = {
+            (estimate.model_version, estimate.data_window.end)
+            for estimate in self.estimates(asset_id)
+            if estimate.validity is Validity.ABSTAIN
+        }
         return [
             row
             for row in rows
             if not _stale(row.data_window, now=now, max_data_age_s=self._max_age)
+            and (row.model_version, row.data_window.end) not in unsound
         ]
 
     def events(self) -> list[Event]:

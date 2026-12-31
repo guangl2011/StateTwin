@@ -23,6 +23,7 @@ from dataclasses import dataclass
 from hmac import compare_digest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Protocol, runtime_checkable
+from urllib.parse import unquote
 
 from statetwin.contracts import Asset, Estimate, Event, Forecast, Margin, PackInfo
 from statetwin.service.config import ServiceConfig, from_env
@@ -116,7 +117,7 @@ def _match(path: str) -> tuple[Route, str] | None:
         asset_id = ""
         for part, route_part in zip(parts, route_parts, strict=True):
             if route_part.startswith("{") and route_part.endswith("}"):
-                asset_id = part
+                asset_id = unquote(part)  # split first: an id may contain an encoded '/'
             elif part != route_part:
                 break
         else:
@@ -182,7 +183,10 @@ class TwinRequestHandler(BaseHTTPRequestHandler):
         scheme, _, value = header.partition(" ")
         # Scheme is case-insensitive (RFC 7235); the token compares in
         # constant time so response timing cannot leak it.
-        return scheme.lower() == "bearer" and compare_digest(value.strip(), self.server.auth_token)
+        # Bytes, because compare_digest raises on non-ASCII str.
+        return scheme.lower() == "bearer" and compare_digest(
+            value.strip().encode("utf-8"), self.server.auth_token.encode("utf-8")
+        )
 
     def do_GET(self) -> None:
         if not self._authorized():

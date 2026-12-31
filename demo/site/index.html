@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StateTwin demo</title>
+<meta name="description" content="StateTwin estimates temperatures inside energy equipment and how far each one is from its limit. Simulated data.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='6' fill='none' stroke='%23257de0' stroke-width='3'/></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand">StateTwin</div>
+  <p class="sim">Simulated equipment. Not a measure of real-world accuracy.</p>
+</header>
+<main>
+  <nav id="assets" aria-label="Equipment"></nav>
+  <section id="view" aria-live="off">
+    <div class="head">
+      <h1 id="title"></h1>
+      <div id="cases" class="seg" role="group" aria-label="Run"></div>
+    </div>
+    <p id="note"></p>
+    <p id="sensors"></p>
+    <dl class="facts">
+      <div><dt id="f-label"></dt><dd id="f-value"></dd><dd class="sub" id="f-range"></dd></div>
+      <div><dt>Distance to limit</dt><dd id="f-head"></dd><dd class="sub" id="f-limit"></dd></div>
+      <div><dt>True value (simulator)</dt><dd id="f-truth"></dd><dd class="sub" id="f-inside"></dd></div>
+      <div><dt>Status</dt><dd id="f-status"></dd><dd class="sub" id="f-reason"></dd></div>
+    </dl>
+    <div class="player">
+      <button id="play" type="button">Play</button>
+      <input id="time" type="range" min="0" step="1" aria-label="Time in run">
+      <output id="clock"></output>
+    </div>
+    <figure>
+      <figcaption>
+        <span id="c-title"></span>
+        <span class="legend">
+          <span><i class="k est"></i>Estimate</span>
+          <span><i class="k band"></i>90% range</span>
+          <span><i class="k truth"></i>True value</span>
+          <span id="l-limit"><i class="k limit"></i>Limit</span>
+        </span>
+      </figcaption>
+      <svg id="chart" role="img"></svg>
+      <figcaption class="second"><span id="l-title"></span></figcaption>
+      <svg id="load" role="img"></svg>
+    </figure>
+    <p id="score"></p>
+    <details><summary>Show the numbers as a table</summary><div class="scroll"><table id="table"></table></div></details>
+  </section>
+</main>
+<section class="report">
+  <h2>How the models score on a hidden test</h2>
+  <p id="test-note"></p>
+  <div class="scroll"><table id="tests"></table></div>
+</section>
+<script src="app.js" type="module"></script>
+</body>
+</html>

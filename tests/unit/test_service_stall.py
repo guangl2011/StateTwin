@@ -367,3 +367,13 @@ def test_the_service_stays_up_behind_a_stalled_source(clock: Clock, store: FakeS
         http_server.shutdown()
         http_server.server_close()
         thread.join(timeout=5)
+
+
+@pytest.mark.req("REQ-SVC-04", "REQ-MAR-04")
+def test_no_margin_is_served_once_its_estimate_has_expired():
+    """The data can be young enough while the estimate itself has expired."""
+    store = FakeStore()
+    store.estimates_ = [an_estimate(expires_at=T0 + timedelta(seconds=5))]
+    guard = StallGuard(store, max_data_age_s=MAX_AGE_S, clock=lambda: T0 + timedelta(seconds=10))
+    assert guard.estimates("bess-01")[0].validity is Validity.ABSTAIN
+    assert guard.margins("bess-01") == []
